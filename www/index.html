@@ -2,174 +2,357 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>FormSnap — Free Indian Exam & Cyber Cafe Utility</title>
-  <meta name="description" content="Free client-side Indian exam photo resizer, signature enhancer, photo-sign joiner, PDF suite, PVC card A4 print, bulk ZIP resizer, and age calculator." />
+  <meta name="description" content="Free 100% offline Indian exam photo resizer (exact KB + DOP), signature cleaner, PVC card A4 PDF, PDF compress/merge/split & age calculator." />
+  <meta property="og:title" content="FormSnap — Free Exam Photo, Sign, PVC & PDF Tool" />
+  <meta property="og:description" content="SSC, UPSC, BPSC, RRB, NEET photo/signature exact KB resize, PVC A4 print & PDF tools. 100% free & private." />
   <meta name="theme-color" content="#0f172a" />
 
-  <!-- Client-side PDF & ZIP libraries -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js" defer></script>
+  <!-- Client-side libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 
   <style>
     :root {
-      --bg: #0b1120;
-      --surface: #131c31;
-      --surface-2: #1c2842;
-      --border: #2a3a5c;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --transition: 0.2s ease;
+    }
+
+    /* --- THEME A: WEBSITE THEME (Royal Indigo / Violet) --- */
+    body.platform-web {
+      --bg: #0b1020;
+      --surface: #131b31;
+      --surface-2: #1c2745;
+      --border: #2a3960;
       --text: #f1f5f9;
       --muted: #94a3b8;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --accent: #10b981;
+      --accent: #6366f1;
+      --accent-2: #8b5cf6;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --success: #22c55e;
       --danger: #ef4444;
       --warn: #f59e0b;
-      --radius: 14px;
+      --header-bg: rgba(11, 16, 32, 0.9);
+    }
+    body.platform-web.light-mode {
+      --bg: #f4f6fc;
+      --surface: #ffffff;
+      --surface-2: #eef2ff;
+      --border: #d8e0f5;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #4f46e5;
+      --accent-2: #7c3aed;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --header-bg: rgba(255, 255, 255, 0.94);
+    }
+
+    /* --- THEME B: ANDROID APK THEME (AMOLED Emerald / Material Mobile) --- */
+    body.platform-apk {
+      --bg: #04090a;
+      --surface: #0d171a;
+      --surface-2: #142429;
+      --border: #1e3840;
+      --text: #ecfdf5;
+      --muted: #86b3a8;
+      --accent: #10b981;
+      --accent-2: #06b6d4;
+      --accent-soft: rgba(16, 185, 129, 0.18);
+      --success: #34d399;
+      --danger: #f87171;
+      --warn: #fbbf24;
+      --header-bg: rgba(4, 9, 10, 0.95);
+      --radius: 18px;
+      padding-bottom: 78px;
+    }
+    body.platform-apk.light-mode {
+      --bg: #f0fdf7;
+      --surface: #ffffff;
+      --surface-2: #dcfce7;
+      --border: #bbf7d0;
+      --text: #064e3b;
+      --muted: #3f6e60;
+      --accent: #059669;
+      --accent-2: #0891b2;
+      --accent-soft: rgba(5, 150, 105, 0.12);
+      --header-bg: rgba(240, 253, 247, 0.96);
+    }
+
+    /* --- THEME C: WINDOWS EXE THEME (Fluent Sky Blue / Cyber Cafe Desktop) --- */
+    body.platform-win {
+      --bg: #0c1219;
+      --surface: #141e29;
+      --surface-2: #1c2a3a;
+      --border: #283c52;
+      --text: #f0f9ff;
+      --muted: #8ea9c4;
+      --accent: #0ea5e9;
+      --accent-2: #38bdf8;
+      --accent-soft: rgba(14, 165, 233, 0.18);
+      --success: #22c55e;
+      --danger: #f43f5e;
+      --warn: #f59e0b;
+      --header-bg: #101822;
+      --radius: 10px;
+    }
+    body.platform-win.light-mode {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e0f2fe;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #0ea5e9;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --header-bg: #ffffff;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      line-height: 1.5;
       min-height: 100vh;
-      padding-bottom: 48px;
+      transition: background var(--transition), color var(--transition);
     }
 
-    a { color: inherit; text-decoration: none; }
-
     /* Header */
-    .header {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 20px;
+    .app-header {
       position: sticky;
       top: 0;
       z-index: 40;
-    }
-
-    .header-inner {
-      max-width: 1120px;
-      margin: 0 auto;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      flex-wrap: wrap;
     }
-
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.3px;
     }
-
-    .logo {
-      width: 40px;
-      height: 40px;
+    .brand-logo {
+      width: 34px;
+      height: 34px;
       border-radius: 10px;
-      background: linear-gradient(135deg, var(--primary), #6366f1);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       display: grid;
       place-items: center;
-      font-weight: 800;
-      font-size: 18px;
       color: #fff;
+      font-weight: 900;
+      font-size: 1rem;
       flex-shrink: 0;
     }
-
-    .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
-    .brand p { font-size: 0.78rem; color: var(--muted); }
-
-    .dl-bar { display: flex; flex-wrap: wrap; gap: 8px; }
-
-    .dl-btn {
-      display: inline-flex;
+    .platform-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-2);
+      border: 1px solid var(--border);
+      text-transform: uppercase;
+    }
+    .header-actions {
+      display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 13px;
-      border-radius: 9px;
-      font-size: 0.82rem;
-      font-weight: 600;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      transition: background 0.15s, border-color 0.15s;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: transform 0.12s, background var(--transition), border-color var(--transition);
     }
+    .btn:hover { border-color: var(--accent); }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border: none;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+    .btn-full { width: 100%; padding: 12px 16px; font-size: 0.95rem; }
 
-    .dl-btn:hover { background: #263554; border-color: var(--primary); }
-    .dl-btn.apk { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
-    .dl-btn.exe { background: rgba(59, 130, 246, 0.15); border-color: rgba(59, 130, 246, 0.45); color: #93c5fd; }
+    /* Platform Visibility */
+    body.platform-apk .web-only,
+    body.platform-win .web-only { display: none !important; }
+    body.platform-web .apk-only,
+    body.platform-win .apk-only { display: none !important; }
+    body.platform-web .win-only,
+    body.platform-apk .win-only { display: none !important; }
 
-    /* Tabs */
-    .tabs-wrap {
+    /* Web Hero */
+    .web-hero {
       max-width: 1120px;
       margin: 18px auto 0;
-      padding: 0 16px;
+      padding: 18px 20px;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .web-hero h1 { font-size: 1.25rem; margin-bottom: 4px; }
+    .web-hero p { font-size: 0.88rem; color: var(--muted); }
+
+    /* Layout Shell */
+    .shell {
+      max-width: 1120px;
+      margin: 16px auto;
+      padding: 0 14px;
+    }
+    body.platform-win .shell {
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: 235px 1fr;
+      min-height: calc(100vh - 59px);
+    }
+    .win-sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .win-nav-list { display: flex; flex-direction: column; gap: 6px; }
+    .win-nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .win-nav-btn:hover { background: var(--surface-2); }
+    .win-nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent-2);
+      border-color: var(--accent);
+    }
+    body.platform-win .workspace {
+      padding: 20px 24px;
+      overflow-y: auto;
     }
 
-    .tabs {
+    /* Web Horizontal Tabs */
+    .web-tabs {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding-bottom: 6px;
-      scrollbar-width: thin;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
     }
-
-    .tab-btn {
-      flex: 0 0 auto;
-      padding: 10px 16px;
-      border-radius: 10px;
+    .web-tabs::-webkit-scrollbar { display: none; }
+    .tab-pill {
+      white-space: nowrap;
+      padding: 9px 14px;
+      border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: var(--transition);
     }
-
-    .tab-btn:hover { color: var(--text); border-color: #3f5584; }
-    .tab-btn.active {
-      background: var(--primary);
+    .tab-pill.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #fff;
-      border-color: var(--primary);
+      border-color: transparent;
     }
+    body.platform-apk .web-tabs,
+    body.platform-win .web-tabs { display: none; }
 
-    /* Container & Panels */
-    .main {
-      max-width: 1120px;
-      margin: 14px auto 0;
-      padding: 0 16px;
+    /* Android APK Bottom Navigation */
+    .apk-bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      padding: 6px 4px 8px;
     }
-
-    .privacy-pill {
-      display: inline-flex;
+    .apk-nav-item {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      color: #6ee7b7;
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      padding: 5px 11px;
-      border-radius: 999px;
-      margin-bottom: 14px;
+      gap: 2px;
+      font-size: 0.67rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 2px;
+      border-radius: 10px;
+    }
+    .apk-nav-item span.ico { font-size: 1.15rem; }
+    .apk-nav-item.active {
+      color: var(--accent);
+      background: var(--accent-soft);
     }
 
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    /* Cards & Forms */
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
     .grid-2 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1.1fr 0.9fr;
       gap: 16px;
     }
-
     @media (max-width: 820px) {
       .grid-2 { grid-template-columns: 1fr; }
+      body.platform-win .shell { grid-template-columns: 1fr; }
+      body.platform-win .win-sidebar { display: none; }
+      body.platform-win .web-tabs { display: flex; }
     }
 
     .card {
@@ -177,1680 +360,593 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
-      margin-bottom: 16px;
     }
-
-    .card h2 { font-size: 1.05rem; margin-bottom: 4px; }
-    .card .sub { font-size: 0.82rem; color: var(--muted); margin-bottom: 14px; }
-
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
     .field { margin-bottom: 12px; }
     .field label {
       display: block;
       font-size: 0.8rem;
       font-weight: 600;
-      color: #cbd5e1;
+      color: var(--muted);
       margin-bottom: 5px;
     }
-
-    input[type="text"],
-    input[type="number"],
-    input[type="date"],
-    select {
+    input[type="text"], input[type="number"], input[type="date"], select {
       width: 100%;
       padding: 9px 11px;
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
       font-size: 0.9rem;
     }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    input[type="range"] { width: 100%; accent-color: var(--primary); }
-
-    input[type="file"] {
-      width: 100%;
-      padding: 10px;
-      border-radius: 9px;
-      border: 1px dashed #475569;
+    .dropzone {
+      display: block;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 18px 14px;
+      text-align: center;
       background: var(--bg);
-      color: var(--muted);
-      font-size: 0.84rem;
       cursor: pointer;
+      margin-bottom: 12px;
+      transition: border-color var(--transition);
     }
+    .dropzone:hover { border-color: var(--accent); }
+    .dropzone input { display: none; }
+    .dropzone .dz-title { font-weight: 700; font-size: 0.92rem; }
+    .dropzone .dz-sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
 
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-    @media (max-width: 520px) {
-      .row, .row-3 { grid-template-columns: 1fr; }
-    }
-
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-
-    .btn {
-      padding: 10px 15px;
-      border-radius: 9px;
-      border: 1px solid transparent;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: opacity 0.15s, background 0.15s;
-    }
-
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    .btn-accent { background: var(--accent); color: #052e16; }
-    .btn-accent:hover:not(:disabled) { background: #059669; color: #fff; }
-    .btn-secondary { background: var(--surface-2); color: var(--text); border-color: var(--border); }
-    .btn-secondary:hover:not(:disabled) { background: #263554; }
-    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
-
-    .preview-box {
-      background: repeating-conic-gradient(#1e293b 0% 25%, #0f172a 0% 50%) 50% / 16px 16px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      min-height: 220px;
+    .check-row {
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding: 12px;
-      overflow: hidden;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      cursor: pointer;
     }
+    .check-row input { width: 16px; height: 16px; accent-color: var(--accent); }
 
-    .preview-box canvas, .preview-box img, .preview-box video {
+    .preview-box {
+      min-height: 220px;
+      border-radius: var(--radius);
+      border: 1px dashed var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      gap: 10px;
+    }
+    .preview-box img {
       max-width: 100%;
-      max-height: 360px;
+      max-height: 270px;
       border-radius: 6px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border);
       background: #fff;
     }
 
-    .stat-line {
-      margin-top: 10px;
-      padding: 9px 12px;
-      border-radius: 8px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      font-size: 0.83rem;
-      color: var(--muted);
+    .stat-row {
       display: flex;
+      gap: 8px;
       flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
+      justify-content: center;
+      margin-top: 8px;
     }
-
-    .stat-line strong { color: var(--text); }
-    .note { font-size: 0.76rem; color: var(--muted); margin-top: 8px; }
-
-    .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-    .swatch {
-      padding: 6px 11px;
-      border-radius: 8px;
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.8rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
     }
-    .swatch.active { border-color: var(--primary); background: rgba(59, 130, 246, 0.16); }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.4); }
+    .badge.ok { color: var(--success); border-color: var(--success); }
+    .badge.warn { color: var(--warn); border-color: var(--warn); }
 
-    .check-inline {
+    .sub-tabs {
       display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.84rem;
-      color: #cbd5e1;
-      margin: 8px 0;
-      cursor: pointer;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
     }
-
-    .subtabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
-    .subtab-btn {
+    .sub-tab {
       padding: 7px 12px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--muted);
       font-size: 0.82rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
-    .subtab-btn.active { background: var(--surface-2); color: #fff; border-color: var(--primary); }
-    .pdf-pane { display: none; }
-    .pdf-pane.active { display: block; }
-
-    .age-result {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 10px;
-      margin-top: 12px;
+    .sub-tab.active {
+      background: var(--accent-soft);
+      color: var(--accent-2);
+      border-color: var(--accent);
     }
-    .age-tile {
+
+    .table-wrap { overflow-x: auto; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th { background: var(--surface-2); color: var(--accent-2); font-weight: 700; }
+
+    .guide-step {
+      padding: 12px;
+      border-radius: var(--radius-sm);
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      text-align: center;
+      margin-bottom: 10px;
     }
-    .age-tile .num { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
-    .age-tile .lbl { font-size: 0.76rem; color: var(--muted); }
+    .guide-step strong { color: var(--accent-2); display: block; margin-bottom: 3px; }
+    .guide-step p { font-size: 0.85rem; color: var(--muted); }
 
-    .badge {
-      display: inline-block;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      margin-top: 12px;
+    .age-big {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent-2);
+      margin: 8px 0;
     }
-    .badge.ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
-    .badge.no { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
 
-    .footer {
+    /* Footer (Web Only) */
+    .web-footer {
       max-width: 1120px;
-      margin: 24px auto 0;
-      padding: 14px 16px 0;
-      border-top: 1px solid var(--border);
+      margin: 28px auto 24px;
+      padding: 18px 20px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .footer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .footer-links { display: flex; gap: 10px; flex-wrap: wrap; }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent-2);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .preview-switcher {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
       font-size: 0.78rem;
       color: var(--muted);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
     }
 
-    #toast {
+    /* Legal Modal */
+    .modal-backdrop {
       position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%) translateY(24px);
-      background: #0f172a;
-      color: #f8fafc;
-      border: 1px solid var(--border);
-      padding: 10px 18px;
-      border-radius: 10px;
-      font-size: 0.86rem;
-      font-weight: 500;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.2s ease;
-      z-index: 99;
-      max-width: 92vw;
-      text-align: center;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
     }
-    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    #toast.err { border-color: var(--danger); color: #fecaca; }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 660px;
+      width: 100%;
+      max-height: 84vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .modal-body h4 { color: var(--text); margin: 12px 0 4px; font-size: 0.94rem; }
+    .modal-body ul { padding-left: 18px; margin-bottom: 8px; }
+    .modal-body li { margin-bottom: 4px; }
 
-    .hidden { display: none !important; }
-    .file-list { font-size: 0.8rem; color: var(--muted); margin-top: 8px; max-height: 110px; overflow-y: auto; }
-    .file-list div { padding: 3px 0; border-bottom: 1px solid rgba(42,58,92,0.4); }
+    .status-msg {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--accent-2);
+      min-height: 18px;
+    }
   </style>
 </head>
-<body>
+<body class="platform-web">
 
-  <header class="header">
-    <div class="header-inner">
-      <div class="brand">
-        <div class="logo">FS</div>
-        <div>
-          <h1>FormSnap</h1>
-          <p>Free Indian Exam &amp; Cyber Cafe Utility</p>
-        </div>
-      </div>
-      <div class="dl-bar">
-        <a id="apkDownloadBtn" class="dl-btn apk" href="#" target="_blank" rel="noopener">Android APK</a>
-        <a id="exeDownloadBtn" class="dl-btn exe" href="#" target="_blank" rel="noopener">Windows EXE</a>
-        <a id="repoLinkBtn" class="dl-btn" href="#" target="_blank" rel="noopener">GitHub</a>
-      </div>
+  <!-- TOP HEADER -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-logo">FS</div>
+      <div>FormSnap</div>
+      <span id="platformBadge" class="platform-badge">Website</span>
+    </div>
+
+    <div class="header-actions">
+      <a class="btn btn-sm web-only" href="https://github.com/Goodklkl/formsnap-app/releases/latest/download/FormSnap-Android.apk" target="_blank" rel="noopener">📱 Android APK</a>
+      <a class="btn btn-sm web-only" href="https://github.com/Goodklkl/formsnap-app/releases/latest/download/FormSnap-Windows.exe" target="_blank" rel="noopener">💻 Windows EXE</a>
+      <button class="btn btn-sm" onclick="switchTab('tab-guide')">📘 Guide</button>
+      <button class="btn btn-sm" onclick="openLegal('terms')">⚖️ Terms</button>
+      <button class="btn btn-sm" id="colorToggleBtn" onclick="toggleColorMode()">☀️ Light</button>
     </div>
   </header>
 
-  <nav class="tabs-wrap">
-    <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="photo">1. Passport Photo</button>
-      <button class="tab-btn" data-tab="sign">2. Signature &amp; Joiner</button>
-      <button class="tab-btn" data-tab="pdf">3. PDF Suite</button>
-      <button class="tab-btn" data-tab="pvc">4. PVC Card &amp; Bulk ZIP</button>
-      <button class="tab-btn" data-tab="age">5. Age Calculator</button>
+  <!-- WEB HERO (WEBSITE ONLY) -->
+  <section class="web-hero web-only">
+    <div>
+      <h1>Free Indian Exam & Cyber Cafe Utility</h1>
+      <p>100% Client-Side & Private — aapki photos aur documents kabhi kisi server par upload nahi hote.</p>
     </div>
-  </nav>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a class="btn btn-primary btn-sm" href="https://github.com/Goodklkl/formsnap-app/releases/latest/download/FormSnap-Android.apk" target="_blank" rel="noopener">⬇ Download Android APK</a>
+      <a class="btn btn-sm" href="https://github.com/Goodklkl/formsnap-app/releases/latest/download/FormSnap-Windows.exe" target="_blank" rel="noopener">⬇ Windows EXE</a>
+    </div>
+  </section>
 
-  <main class="main">
-    <div class="privacy-pill">All processing stays inside your device browser — no files are uploaded to any server.</div>
+  <!-- MAIN SHELL -->
+  <div class="shell">
 
-    <!-- TAB 1: PASSPORT PHOTO -->
-    <section id="tab-photo" class="tab-panel active">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Passport Photo Resizer &amp; Studio</h2>
-          <p class="sub">Resize to exact exam dimensions, hit target KB, add Name &amp; DOP strip, change solid background.</p>
+    <!-- WINDOWS SIDEBAR (WINDOWS EXE ONLY) -->
+    <aside class="win-sidebar win-only">
+      <div>
+        <div style="font-size:0.75rem; color:var(--muted); font-weight:700; margin:0 0 8px 8px; text-transform:uppercase;">Cyber Cafe Tools</div>
+        <div class="win-nav-list">
+          <button class="win-nav-btn active" data-tab="tab-photo" onclick="switchTab('tab-photo')">🖼️ Passport Photo</button>
+          <button class="win-nav-btn" data-tab="tab-sign" onclick="switchTab('tab-sign')">✍️ Signature Tool</button>
+          <button class="win-nav-btn" data-tab="tab-pvc" onclick="switchTab('tab-pvc')">🪪 PVC Card A4</button>
+          <button class="win-nav-btn" data-tab="tab-pdf" onclick="switchTab('tab-pdf')">📄 PDF Tools</button>
+          <button class="win-nav-btn" data-tab="tab-age" onclick="switchTab('tab-age')">🎂 Age Calculator</button>
+          <button class="win-nav-btn" data-tab="tab-guide" onclick="switchTab('tab-guide')">📘 User Guide</button>
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--border); padding-top:12px; display:flex; flex-direction:column; gap:6px;">
+        <button class="win-nav-btn" onclick="openLegal('terms')">⚖️ Terms & Conditions</button>
+        <button class="win-nav-btn" onclick="openLegal('privacy')">🔒 Privacy Policy</button>
+        <div style="font-size:0.74rem; color:var(--muted); padding:4px 10px;">FormSnap Desktop v1.1 • Offline Ready</div>
+      </div>
+    </aside>
 
-          <div class="field">
-            <label for="photoInput">Upload Photo or Capture Live</label>
-            <input type="file" id="photoInput" accept="image/*" />
-            <div class="btn-row">
-              <button type="button" class="btn btn-secondary" id="openCamBtn">Open Live Camera</button>
-              <button type="button" class="btn btn-primary hidden" id="captureCamBtn">Capture Photo</button>
-              <button type="button" class="btn btn-danger hidden" id="closeCamBtn">Close Camera</button>
-            </div>
-            <div id="camWrap" class="preview-box hidden" style="margin-top:10px;">
-              <video id="camVideo" autoplay playsinline muted></video>
-            </div>
-          </div>
+    <!-- WORKSPACE -->
+    <main class="workspace">
 
-          <div class="field">
-            <label for="photoPreset">Exam Preset</label>
-            <select id="photoPreset">
-              <option value="ssc">SSC CGL / CHSL / MTS (413×531 px, 20–50 KB)</option>
-              <option value="upsc">UPSC / NDA / CDS (500×500 px, 20–300 KB)</option>
-              <option value="bihar">Bihar Police / BPSC / BPSSC (413×531 px, 20–50 KB)</option>
-              <option value="rrb">Railway RRB (413×531 px, 30–70 KB)</option>
-              <option value="neet">NEET UG (413×531 px, 10–200 KB)</option>
-              <option value="jee">JEE Main (413×531 px, 10–300 KB)</option>
-              <option value="cuet">CUET UG (413×531 px, 10–200 KB)</option>
-              <option value="ibps">IBPS / SBI Bank (200×230 px, 20–50 KB)</option>
-              <option value="pan_nsdl">PAN NSDL (213×213 px, 20–50 KB)</option>
-              <option value="pan_uti">PAN UTI (213×213 px, 10–30 KB)</option>
-              <option value="passport">Indian Passport (630×810 px, 20–250 KB)</option>
-              <option value="custom">Custom Dimensions</option>
-            </select>
-            <p class="note">Exam portal rules change by notification — always double-check W×H and KB limits before uploading.</p>
-          </div>
+      <!-- WEB HORIZONTAL TABS -->
+      <nav class="web-tabs">
+        <button class="tab-pill active" data-tab="tab-photo" onclick="switchTab('tab-photo')">🖼️ 1. Passport Photo</button>
+        <button class="tab-pill" data-tab="tab-sign" onclick="switchTab('tab-sign')">✍️ 2. Signature</button>
+        <button class="tab-pill" data-tab="tab-pvc" onclick="switchTab('tab-pvc')">🪪 3. PVC A4 Print</button>
+        <button class="tab-pill" data-tab="tab-pdf" onclick="switchTab('tab-pdf')">📄 4. PDF Tools</button>
+        <button class="tab-pill" data-tab="tab-age" onclick="switchTab('tab-age')">🎂 5. Age Calculator</button>
+        <button class="tab-pill" data-tab="tab-guide" onclick="switchTab('tab-guide')">📘 6. User Guide</button>
+      </nav>
 
-          <div class="row">
+      <!-- TAB 1: PASSPORT PHOTO -->
+      <section id="tab-photo" class="panel active">
+        <div class="grid-2">
+          <div class="card">
+            <h2>🖼️ Exam Passport Photo Resizer</h2>
+            <label class="dropzone" for="photoInput">
+              <input type="file" id="photoInput" accept="image/*" />
+              <div class="dz-title">📸 Photo Select Karein (JPG / PNG)</div>
+              <div class="dz-sub" id="photoFileLabel">Koi bhi mobile photo chunein</div>
+            </label>
+
             <div class="field">
-              <label for="photoW">Width (px)</label>
-              <input type="number" id="photoW" value="413" min="50" max="2000" />
-            </div>
-            <div class="field">
-              <label for="photoH">Height (px)</label>
-              <input type="number" id="photoH" value="531" min="50" max="2000" />
-            </div>
-          </div>
-
-          <div class="row-3">
-            <div class="field">
-              <label for="photoMinKB">Min KB</label>
-              <input type="number" id="photoMinKB" value="20" min="1" max="5000" />
-            </div>
-            <div class="field">
-              <label for="photoMaxKB">Max KB</label>
-              <input type="number" id="photoMaxKB" value="50" min="2" max="5000" />
-            </div>
-            <div class="field">
-              <label for="photoFit">Crop Mode</label>
-              <select id="photoFit">
-                <option value="cover">Fill &amp; Crop</option>
-                <option value="contain">Fit (White BG)</option>
+              <label>Exam Preset Chunein</label>
+              <select id="photoPreset" onchange="applyPhotoPreset()">
+                <option value="ssc">SSC (CGL / CHSL / GD) — 20-50 KB (275×354 px)</option>
+                <option value="upsc">UPSC / NDA / CDS — 20-300 KB (350×350 px)</option>
+                <option value="bpsc">BPSC / Bihar Police / BSSC — 20-50 KB (250×250 px)</option>
+                <option value="rrb">Railway RRB (NTPC / Group D) — 30-70 KB (240×320 px)</option>
+                <option value="neet">NEET / JEE / CUET — 10-200 KB (200×230 px)</option>
+                <option value="ibps">IBPS / SBI Banking — 20-50 KB (200×230 px)</option>
+                <option value="pan">PAN Card (NSDL / UTI) — Max 50 KB (213×213 px)</option>
+                <option value="custom">Custom Size & KB</option>
               </select>
             </div>
-          </div>
 
-          <div class="field">
-            <label>Background Color Replace (Best for plain wall/studio photos)</label>
-            <div class="swatches" id="bgSwatches">
-              <button type="button" class="swatch active" data-bg="none">Original</button>
-              <button type="button" class="swatch" data-bg="#ffffff"><span class="dot" style="background:#fff"></span>White</button>
-              <button type="button" class="swatch" data-bg="#7ec8e3"><span class="dot" style="background:#7ec8e3"></span>Sky Blue</button>
-              <button type="button" class="swatch" data-bg="#f8b4b4"><span class="dot" style="background:#f8b4b4"></span>Light Red</button>
+            <div class="row-2">
+              <div class="field"><label>Width (px)</label><input type="number" id="photoW" value="275" min="50" max="2000" /></div>
+              <div class="field"><label>Height (px)</label><input type="number" id="photoH" value="354" min="50" max="2000" /></div>
             </div>
-          </div>
+            <div class="row-2">
+              <div class="field"><label>Min Size (KB)</label><input type="number" id="photoMinKB" value="20" min="5" max="1000" /></div>
+              <div class="field"><label>Max Size (KB)</label><input type="number" id="photoMaxKB" value="48" min="8" max="2000" /></div>
+            </div>
 
-          <div class="row-3">
-            <div class="field">
-              <label for="bgTol">BG Tolerance: <span id="bgTolVal">38</span></label>
-              <input type="range" id="bgTol" min="10" max="90" value="38" />
+            <label class="check-row">
+              <input type="checkbox" id="photoDopCheck" onchange="toggleDopFields()" />
+              Name & Date of Photo (DOP) Strip Lagayein
+            </label>
+            <div id="dopFields" style="display:none;" class="row-2">
+              <div class="field"><label>Candidate Name (Optional)</label><input type="text" id="dopName" placeholder="e.g. CANDIDATE NAME" /></div>
+              <div class="field"><label>Date of Photo (DOP)</label><input type="date" id="dopDate" /></div>
             </div>
-            <div class="field">
-              <label for="photoBright">Brightness: <span id="photoBrightVal">100</span>%</label>
-              <input type="range" id="photoBright" min="60" max="150" value="100" />
-            </div>
-            <div class="field">
-              <label for="photoContrast">Contrast: <span id="photoContrastVal">100</span>%</label>
-              <input type="range" id="photoContrast" min="60" max="160" value="100" />
-            </div>
-          </div>
 
-          <label class="check-inline">
-            <input type="checkbox" id="dopToggle" />
-            Add Name &amp; Date of Photo (DOP) white strip at bottom
-          </label>
-          <div id="dopFields" class="row hidden">
-            <div class="field">
-              <label for="dopName">Candidate Name</label>
-              <input type="text" id="dopName" placeholder="e.g. NAVNEET KUMAR" />
-            </div>
-            <div class="field">
-              <label for="dopDate">Date of Photo</label>
-              <input type="date" id="dopDate" />
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div class="card">
-            <h2>Live Preview &amp; Download</h2>
-            <p class="sub">Compressed JPG adjusts quality automatically to stay under Max KB.</p>
-            <div class="preview-box">
-              <canvas id="photoCanvas" width="413" height="531"></canvas>
-            </div>
-            <div class="stat-line">
-              <span>Output: <strong id="photoDimStat">413 × 531 px</strong></span>
-              <span>File Size: <strong id="photoSizeStat">—</strong></span>
-              <span>Quality: <strong id="photoQStat">—</strong></span>
-            </div>
-            <div class="btn-row">
-              <button type="button" class="btn btn-primary" id="photoProcessBtn">Process &amp; Compress</button>
-              <button type="button" class="btn btn-accent" id="photoDownloadBtn" disabled>Download JPG</button>
-            </div>
+            <button class="btn btn-primary btn-full" onclick="processPhoto()">⚡ Resize & Compress Photo</button>
           </div>
 
           <div class="card">
-            <h2>Passport Print Sheet (300 DPI)</h2>
-            <p class="sub">Generate ready-to-print sheet on 4×6 photo paper or A4 page.</p>
-            <div class="row">
-              <div class="field">
-                <label for="sheetPaper">Paper Size</label>
-                <select id="sheetPaper">
-                  <option value="4x6">4 × 6 inch (Photo Paper)</option>
-                  <option value="a4">A4 Sheet (210 × 297 mm)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="sheetCount">Number of Copies</label>
-                <select id="sheetCount">
-                  <option value="4">4 Copies</option>
-                  <option value="6">6 Copies</option>
-                  <option value="8" selected>8 Copies</option>
-                  <option value="12">12 Copies</option>
-                  <option value="30">30 Copies (A4)</option>
-                </select>
-              </div>
+            <h2>✅ Output Preview</h2>
+            <div class="preview-box" id="photoPreviewBox">
+              <span style="color:var(--muted); font-size:0.86rem;">Resize karne ke baad photo yahan dikhegi</span>
             </div>
-            <div class="btn-row">
-              <button type="button" class="btn btn-secondary" id="sheetPngBtn">Download Sheet PNG</button>
-              <button type="button" class="btn btn-secondary" id="sheetPdfBtn">Download Sheet PDF</button>
+            <div class="stat-row" id="photoStats"></div>
+            <div style="margin-top:12px;">
+              <button class="btn btn-primary btn-full" id="photoDownloadBtn" style="display:none;" onclick="downloadBlob(photoResultBlob, 'FormSnap-Photo.jpg')">⬇ Download Exam Photo (JPG)</button>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- TAB 2: SIGNATURE & JOINER -->
-    <section id="tab-sign" class="tab-panel">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Signature Resizer &amp; Ink Enhancer</h2>
-          <p class="sub">Clean paper background and resize signature to exact KB limits.</p>
-          <div class="field">
-            <label for="signInput">Upload Signature Photo</label>
-            <input type="file" id="signInput" accept="image/*" />
-          </div>
-          <div class="field">
-            <label for="signPreset">Signature Preset</label>
-            <select id="signPreset">
-              <option value="ssc">SSC (472×236 px, 10–20 KB)</option>
-              <option value="upsc">UPSC (500×200 px, 20–300 KB)</option>
-              <option value="ibps">IBPS / SBI Bank (140×60 px, 10–20 KB)</option>
-              <option value="pan">PAN NSDL (400×200 px, 10–50 KB)</option>
-              <option value="rrb">Railway RRB (400×150 px, 30–70 KB)</option>
-              <option value="bihar">Bihar Exams (300×100 px, 10–20 KB)</option>
-              <option value="custom">Custom</option>
-            </select>
-          </div>
-          <div class="row-3">
-            <div class="field"><label for="signW">Width (px)</label><input type="number" id="signW" value="472" min="40" max="2000" /></div>
-            <div class="field"><label for="signH">Height (px)</label><input type="number" id="signH" value="236" min="20" max="2000" /></div>
-            <div class="field"><label for="signMaxKB">Max KB</label><input type="number" id="signMaxKB" value="20" min="2" max="2000" /></div>
-          </div>
-          <div class="row">
+      <!-- TAB 2: SIGNATURE -->
+      <section id="tab-sign" class="panel">
+        <div class="grid-2">
+          <div class="card">
+            <h2>✍️ Signature Cleaner & Resizer</h2>
+            <label class="dropzone" for="signInput">
+              <input type="file" id="signInput" accept="image/*" />
+              <div class="dz-title">✍️ Signature Photo Select Karein</div>
+              <div class="dz-sub" id="signFileLabel">White paper par likhe sign ka photo chunein</div>
+            </label>
+
             <div class="field">
-              <label for="signMode">Ink Filter</label>
-              <select id="signMode">
-                <option value="bw">Clean B&amp;W Scan (White Paper)</option>
-                <option value="gray">Grayscale Enhanced</option>
-                <option value="orig">Original Color</option>
+              <label>Exam Signature Preset</label>
+              <select id="signPreset" onchange="applySignPreset()">
+                <option value="ssc">SSC / IBPS / RRB — 10-20 KB (140×60 px)</option>
+                <option value="upsc">UPSC / BPSC — 20-100 KB (350×150 px)</option>
+                <option value="neet">NEET / JEE / CUET — 4-30 KB (140×60 px)</option>
+                <option value="pan">PAN Card — Max 50 KB (400×200 px)</option>
+                <option value="custom">Custom Size</option>
               </select>
             </div>
-            <div class="field">
-              <label for="signThresh">Threshold: <span id="signThreshVal">165</span></label>
-              <input type="range" id="signThresh" min="60" max="235" value="165" />
+
+            <div class="row-2">
+              <div class="field"><label>Width (px)</label><input type="number" id="signW" value="140" /></div>
+              <div class="field"><label>Height (px)</label><input type="number" id="signH" value="60" /></div>
+            </div>
+            <div class="row-2">
+              <div class="field"><label>Min Size (KB)</label><input type="number" id="signMinKB" value="10" /></div>
+              <div class="field"><label>Max Size (KB)</label><input type="number" id="signMaxKB" value="19" /></div>
+            </div>
+
+            <label class="check-row">
+              <input type="checkbox" id="signCleanCheck" checked />
+              Paper Background Clean White + Dark Ink Karein
+            </label>
+
+            <button class="btn btn-primary btn-full" onclick="processSignature()">⚡ Clean & Resize Signature</button>
+          </div>
+
+          <div class="card">
+            <h2>✅ Signature Preview</h2>
+            <div class="preview-box" id="signPreviewBox">
+              <span style="color:var(--muted); font-size:0.86rem;">Processed signature yahan dikhega</span>
+            </div>
+            <div class="stat-row" id="signStats"></div>
+            <div style="margin-top:12px;">
+              <button class="btn btn-primary btn-full" id="signDownloadBtn" style="display:none;" onclick="downloadBlob(signResultBlob, 'FormSnap-Signature.jpg')">⬇ Download Signature (JPG)</button>
             </div>
           </div>
-          <div class="preview-box" style="min-height:150px;">
-            <canvas id="signCanvas" width="472" height="236"></canvas>
-          </div>
-          <div class="stat-line">
-            <span>Output: <strong id="signDimStat">472 × 236 px</strong></span>
-            <span>File Size: <strong id="signSizeStat">—</strong></span>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-primary" id="signProcessBtn">Process Signature</button>
-            <button type="button" class="btn btn-accent" id="signDownloadBtn" disabled>Download Sign JPG</button>
-          </div>
         </div>
+      </section>
 
-        <div class="card">
-          <h2>Photo + Signature Joiner</h2>
-          <p class="sub">Combine candidate photo and signature into one vertical image (for portals requiring a single file).</p>
-          <div class="row">
-            <div class="field">
-              <label for="joinPhotoIn">Photo File</label>
-              <input type="file" id="joinPhotoIn" accept="image/*" />
-              <button type="button" class="btn btn-secondary" id="useTabPhotoBtn" style="margin-top:6px;width:100%;">Use Processed Photo</button>
+      <!-- TAB 3: PVC / ID CARD A4 -->
+      <section id="tab-pvc" class="panel">
+        <div class="grid-2">
+          <div class="card">
+            <h2>🪪 PVC / ID Card A4 Print Maker</h2>
+            <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">Aadhaar, PAN, Voter ID ya Driving License ke Front & Back ko exact CR80 card size (85.6×54mm) mein A4 sheet par set karein.</p>
+            <div class="row-2">
+              <label class="dropzone" for="pvcFront">
+                <input type="file" id="pvcFront" accept="image/*" />
+                <div class="dz-title">Front Side</div>
+                <div class="dz-sub" id="pvcFrontLabel">Select Front</div>
+              </label>
+              <label class="dropzone" for="pvcBack">
+                <input type="file" id="pvcBack" accept="image/*" />
+                <div class="dz-title">Back Side</div>
+                <div class="dz-sub" id="pvcBackLabel">Optional Back</div>
+              </label>
             </div>
             <div class="field">
-              <label for="joinSignIn">Signature File</label>
-              <input type="file" id="joinSignIn" accept="image/*" />
-              <button type="button" class="btn btn-secondary" id="useTabSignBtn" style="margin-top:6px;width:100%;">Use Processed Sign</button>
-            </div>
-          </div>
-          <div class="row-3">
-            <div class="field"><label for="joinW">Width (px)</label><input type="number" id="joinW" value="400" min="150" max="1500" /></div>
-            <div class="field"><label for="joinGap">Gap (px)</label><input type="number" id="joinGap" value="10" min="0" max="80" /></div>
-            <div class="field"><label for="joinMaxKB">Max KB</label><input type="number" id="joinMaxKB" value="50" min="5" max="2000" /></div>
-          </div>
-          <div class="preview-box" style="min-height:220px;">
-            <canvas id="joinCanvas" width="400" height="520"></canvas>
-          </div>
-          <div class="stat-line">
-            <span>Size: <strong id="joinSizeStat">—</strong></span>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-primary" id="joinBuildBtn">Combine Image</button>
-            <button type="button" class="btn btn-accent" id="joinDownloadBtn" disabled>Download Combined JPG</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: PDF SUITE -->
-    <section id="tab-pdf" class="tab-panel">
-      <div class="card">
-        <h2>Client-Side PDF Suite</h2>
-        <p class="sub">Images to PDF, Merge, Split, Compress, and PDF to Images (ZIP) — all processed in your browser.</p>
-
-        <div class="subtabs">
-          <button type="button" class="subtab-btn active" data-pdf="img2pdf">Images → PDF</button>
-          <button type="button" class="subtab-btn" data-pdf="merge">Merge PDFs</button>
-          <button type="button" class="subtab-btn" data-pdf="split">Split / Extract</button>
-          <button type="button" class="subtab-btn" data-pdf="compress">Compress PDF</button>
-          <button type="button" class="subtab-btn" data-pdf="pdf2img">PDF → JPG (ZIP)</button>
-        </div>
-
-        <!-- Images to PDF -->
-        <div id="pdf-img2pdf" class="pdf-pane active">
-          <div class="field">
-            <label for="img2pdfInput">Select Images (JPG / PNG / WebP)</label>
-            <input type="file" id="img2pdfInput" accept="image/*" multiple />
-            <div id="img2pdfList" class="file-list"></div>
-          </div>
-          <div class="row-3">
-            <div class="field">
-              <label for="img2pdfPage">Page Size</label>
-              <select id="img2pdfPage">
-                <option value="a4">A4 (Portrait/Auto)</option>
-                <option value="fit">Fit to Image Size</option>
-                <option value="letter">US Letter</option>
+              <label>A4 Sheet Layout</label>
+              <select id="pvcLayout">
+                <option value="1">1 Set (Front + Back Side-by-Side)</option>
+                <option value="4">4 Sets (Full A4 Page — Cyber Cafe Print)</option>
               </select>
             </div>
-            <div class="field">
-              <label for="img2pdfMargin">Margin (mm)</label>
-              <input type="number" id="img2pdfMargin" value="8" min="0" max="40" />
-            </div>
-            <div class="field">
-              <label for="img2pdfQual">JPEG Quality: <span id="img2pdfQualVal">80</span>%</label>
-              <input type="range" id="img2pdfQual" min="25" max="98" value="80" />
+            <button class="btn btn-primary btn-full" onclick="generatePvcPdf()">🖨️ Generate Printable A4 PDF</button>
+            <div class="status-msg" id="pvcStatus"></div>
+          </div>
+
+          <div class="card">
+            <h2>📄 A4 Print Preview</h2>
+            <div class="preview-box" id="pvcPreviewBox">
+              <span style="color:var(--muted); font-size:0.86rem;">Front & Back select karke Generate dabayein</span>
             </div>
           </div>
-          <button type="button" class="btn btn-primary" id="img2pdfRunBtn">Create &amp; Download PDF</button>
-          <p class="note" id="img2pdfStatus"></p>
         </div>
+      </section>
 
-        <!-- Merge PDFs -->
-        <div id="pdf-merge" class="pdf-pane">
-          <div class="field">
-            <label for="mergeInput">Select 2 or more PDF files</label>
-            <input type="file" id="mergeInput" accept="application/pdf" multiple />
-            <div id="mergeList" class="file-list"></div>
+      <!-- TAB 4: PDF TOOLS -->
+      <section id="tab-pdf" class="panel">
+        <div class="card">
+          <h2>📄 All-in-One Offline PDF Tools</h2>
+          <div class="sub-tabs">
+            <button class="sub-tab active" onclick="switchPdfMode('img2pdf', this)">🖼️ Images → PDF</button>
+            <button class="sub-tab" onclick="switchPdfMode('compress', this)">🗜️ Compress PDF</button>
+            <button class="sub-tab" onclick="switchPdfMode('merge', this)">🔗 Merge PDFs</button>
+            <button class="sub-tab" onclick="switchPdfMode('split', this)">✂️ Split / Extract Pages</button>
           </div>
-          <button type="button" class="btn btn-primary" id="mergeRunBtn">Merge &amp; Download PDF</button>
-          <p class="note" id="mergeStatus"></p>
-        </div>
 
-        <!-- Split PDF -->
-        <div id="pdf-split" class="pdf-pane">
-          <div class="row">
+          <div id="pdf-img2pdf" class="pdf-pane">
+            <label class="dropzone" for="img2pdfInput">
+              <input type="file" id="img2pdfInput" accept="image/*" multiple />
+              <div class="dz-title">📸 Multiple Marksheet / Photos Select Karein</div>
+              <div class="dz-sub" id="img2pdfLabel">1 ya zyada images select karein</div>
+            </label>
             <div class="field">
-              <label for="splitInput">Select 1 PDF file</label>
-              <input type="file" id="splitInput" accept="application/pdf" />
+              <label>Compression Quality</label>
+              <select id="img2pdfQuality">
+                <option value="0.55">Exam Form Compact (Small Size)</option>
+                <option value="0.75" selected>Balanced Quality (Recommended)</option>
+                <option value="0.92">High Print Quality</option>
+              </select>
             </div>
+            <button class="btn btn-primary btn-full" onclick="runImg2Pdf()">📄 Convert Images to PDF</button>
+          </div>
+
+          <div id="pdf-compress" class="pdf-pane" style="display:none;">
+            <label class="dropzone" for="compressPdfInput">
+              <input type="file" id="compressPdfInput" accept="application/pdf" />
+              <div class="dz-title">🗜️ PDF Select Karein (Size Kam Karne Ke Liye)</div>
+              <div class="dz-sub" id="compressPdfLabel">Scanned marksheet / certificate PDF</div>
+            </label>
             <div class="field">
-              <label for="splitRange">Pages to Extract (e.g. 1-3, 5)</label>
+              <label>Compression Level</label>
+              <select id="compressLevel">
+                <option value="high">High Compression (Lowest KB — Exam Upload)</option>
+                <option value="med" selected>Balanced (Clear Text + Small Size)</option>
+                <option value="low">Light Compression (Best Clarity)</option>
+              </select>
+            </div>
+            <button class="btn btn-primary btn-full" onclick="runCompressPdf()">🗜️ Compress & Download PDF</button>
+          </div>
+
+          <div id="pdf-merge" class="pdf-pane" style="display:none;">
+            <label class="dropzone" for="mergePdfInput">
+              <input type="file" id="mergePdfInput" accept="application/pdf" multiple />
+              <div class="dz-title">🔗 2 ya Zyada PDF Files Select Karein</div>
+              <div class="dz-sub" id="mergePdfLabel">Saari selected PDFs ek file mein jud jayengi</div>
+            </label>
+            <button class="btn btn-primary btn-full" onclick="runMergePdf()">🔗 Merge & Download PDF</button>
+          </div>
+
+          <div id="pdf-split" class="pdf-pane" style="display:none;">
+            <label class="dropzone" for="splitPdfInput">
+              <input type="file" id="splitPdfInput" accept="application/pdf" />
+              <div class="dz-title">✂️ PDF Select Karein</div>
+              <div class="dz-sub" id="splitPdfLabel">Sirf zaroori pages alag nikalne ke liye</div>
+            </label>
+            <div class="field">
+              <label>Pages Number Likhein (Example: 1-2, 4)</label>
               <input type="text" id="splitRange" placeholder="1-2, 4" />
             </div>
+            <button class="btn btn-primary btn-full" onclick="runSplitPdf()">✂️ Extract & Download PDF</button>
           </div>
-          <button type="button" class="btn btn-primary" id="splitRunBtn">Extract &amp; Download PDF</button>
-          <p class="note" id="splitStatus"></p>
-        </div>
 
-        <!-- Compress PDF -->
-        <div id="pdf-compress" class="pdf-pane">
-          <div class="field">
-            <label for="compInput">Select 1 PDF file to Compress</label>
-            <input type="file" id="compInput" accept="application/pdf" />
-          </div>
-          <div class="row">
-            <div class="field">
-              <label for="compScale">Resolution Preset</label>
-              <select id="compScale">
-                <option value="0.85">Small Size (Fast, ~72 DPI)</option>
-                <option value="1.15" selected>Balanced (~100 DPI)</option>
-                <option value="1.5">Clear Document (~135 DPI)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="compQual">JPEG Quality: <span id="compQualVal">55</span>%</label>
-              <input type="range" id="compQual" min="15" max="90" value="55" />
-            </div>
-          </div>
-          <button type="button" class="btn btn-primary" id="compRunBtn">Compress &amp; Download PDF</button>
-          <p class="note">Note: Compression re-renders pages as JPEG images inside PDF (best for scanned certificates/marksheets; original selectable text becomes image).</p>
-          <p class="note" id="compStatus"></p>
+          <div class="status-msg" id="pdfStatus"></div>
         </div>
+      </section>
 
-        <!-- PDF to JPG -->
-        <div id="pdf-pdf2img" class="pdf-pane">
-          <div class="row">
-            <div class="field">
-              <label for="p2iInput">Select 1 PDF file</label>
-              <input type="file" id="p2iInput" accept="application/pdf" />
+      <!-- TAB 5: AGE CALCULATOR -->
+      <section id="tab-age" class="panel">
+        <div class="grid-2">
+          <div class="card">
+            <h2>🎂 Exam Age & Eligibility Calculator</h2>
+            <div class="field"><label>Date of Birth (Janm Tithi)</label><input type="date" id="dobInput" /></div>
+            <div class="field"><label>Exam Cut-Off Date</label><input type="date" id="cutoffInput" /></div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+              <button class="btn btn-sm" onclick="setCutoff('2026-01-01')">01 Jan 2026</button>
+              <button class="btn btn-sm" onclick="setCutoff('2026-08-01')">01 Aug 2026</button>
+              <button class="btn btn-sm" onclick="setCutoff('2027-01-01')">01 Jan 2027</button>
             </div>
-            <div class="field">
-              <label for="p2iScale">Render Quality</label>
-              <select id="p2iScale">
-                <option value="1.5">Standard (1.5×)</option>
-                <option value="2" selected>Sharp (2×)</option>
-                <option value="3">Print HD (3×)</option>
-              </select>
+            <div class="row-2">
+              <div class="field"><label>Min Age (Optional)</label><input type="number" id="minAge" placeholder="e.g. 18" /></div>
+              <div class="field"><label>Max Age (Optional)</label><input type="number" id="maxAge" placeholder="e.g. 27" /></div>
             </div>
+            <button class="btn btn-primary btn-full" onclick="calculateAge()">🧮 Calculate Exact Age</button>
           </div>
-          <button type="button" class="btn btn-primary" id="p2iRunBtn">Convert PDF to JPG / ZIP</button>
-          <p class="note" id="p2iStatus"></p>
-        </div>
-      </div>
-    </section>
 
-    <!-- TAB 4: PVC CARD & BULK ZIP -->
-    <section id="tab-pvc" class="tab-panel">
-      <div class="grid-2">
-        <div class="card">
-          <h2>PVC Card A4 Print Layout</h2>
-          <p class="sub">Exact CR80 ID card size (85.6 × 53.98 mm) at 300 DPI for Aadhaar, PAN, Voter ID, DL, or Ayushman cards.</p>
-          <div class="row">
-            <div class="field">
-              <label for="pvcFrontIn">Front Side Image</label>
-              <input type="file" id="pvcFrontIn" accept="image/*" />
+          <div class="card">
+            <h2>📊 Exact Age Result</h2>
+            <div class="preview-box" id="ageResultBox">
+              <span style="color:var(--muted); font-size:0.86rem;">DOB aur Cut-Off date daal kar Calculate dabayein</span>
             </div>
-            <div class="field">
-              <label for="pvcBackIn">Back Side Image</label>
-              <input type="file" id="pvcBackIn" accept="image/*" />
-            </div>
-          </div>
-          <div class="row-3">
-            <div class="field">
-              <label for="pvcLayout">Layout</label>
-              <select id="pvcLayout">
-                <option value="side">Side by Side</option>
-                <option value="stack">Stacked Vertical</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="pvcTopMm">Top Offset (mm)</label>
-              <input type="number" id="pvcTopMm" value="20" min="5" max="150" />
-            </div>
-            <div class="field">
-              <label for="pvcGapMm">Gap (mm)</label>
-              <input type="number" id="pvcGapMm" value="10" min="2" max="40" />
-            </div>
-          </div>
-          <label class="check-inline">
-            <input type="checkbox" id="pvcBorder" checked /> Draw thin cut guide border around cards
-          </label>
-          <div class="preview-box" style="min-height:220px;">
-            <canvas id="pvcCanvas" width="2480" height="3508" style="max-height:320px;"></canvas>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-primary" id="pvcRenderBtn">Refresh Layout</button>
-            <button type="button" class="btn btn-accent" id="pvcPdfBtn">Download A4 PDF (True Scale)</button>
-            <button type="button" class="btn btn-secondary" id="pvcPngBtn">Download PNG</button>
-          </div>
-          <p class="note">Print PDF at <strong>100% / Actual Size</strong> (turn off "Fit to page") for exact PVC card dimensions.</p>
-        </div>
-
-        <div class="card">
-          <h2>Bulk Image Resizer (ZIP)</h2>
-          <p class="sub">Batch-resize multiple photos/documents at once and download as one ZIP file.</p>
-          <div class="field">
-            <label for="bulkInput">Select Multiple Images</label>
-            <input type="file" id="bulkInput" accept="image/*" multiple />
-            <div id="bulkList" class="file-list"></div>
-          </div>
-          <div class="row-3">
-            <div class="field"><label for="bulkW">Max Width (px)</label><input type="number" id="bulkW" value="800" min="50" max="4000" /></div>
-            <div class="field"><label for="bulkH">Max Height (px)</label><input type="number" id="bulkH" value="1000" min="50" max="4000" /></div>
-            <div class="field"><label for="bulkMaxKB">Target Max KB</label><input type="number" id="bulkMaxKB" value="100" min="5" max="5000" /></div>
-          </div>
-          <label class="check-inline">
-            <input type="checkbox" id="bulkKeepRatio" checked /> Keep original aspect ratio
-          </label>
-          <button type="button" class="btn btn-primary" id="bulkRunBtn">Resize All &amp; Download ZIP</button>
-          <p class="note" id="bulkStatus"></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 5: AGE CALCULATOR -->
-    <section id="tab-age" class="tab-panel">
-      <div class="card" style="max-width:780px;margin:0 auto;">
-        <h2>Age &amp; Exam Eligibility Calculator</h2>
-        <p class="sub">Calculate exact age on any cutoff date and test minimum/maximum age limits.</p>
-        <div class="row">
-          <div class="field">
-            <label for="dobInput">Date of Birth (DOB)</label>
-            <input type="date" id="dobInput" />
-          </div>
-          <div class="field">
-            <label for="asOnInput">Age As On (Cutoff Date)</label>
-            <input type="date" id="asOnInput" />
           </div>
         </div>
-        <div class="row-3">
-          <div class="field">
-            <label for="eligMin">Min Age (Years)</label>
-            <input type="number" id="eligMin" value="18" min="0" max="100" />
+      </section>
+
+      <!-- TAB 6: USER GUIDE & EXAM SIZE CHART -->
+      <section id="tab-guide" class="panel">
+        <div class="grid-2">
+          <div class="card">
+            <h2>📘 FormSnap User Guide (Kaise Use Karein)</h2>
+            <div class="guide-step">
+              <strong>1. Passport Photo + DOP Kaise Banayein</strong>
+              <p>Photo tab mein apni photo upload karein → Exam preset (SSC, BPSC, UPSC, RRB) chunein → agar notification mein date maangi hai toh "Name & Date of Photo" tick karein → Resize dabakar direct JPG download karein.</p>
+            </div>
+            <div class="guide-step">
+              <strong>2. Clean White Signature</strong>
+              <p>Saaf white paper par black/blue pen se sign karke photo khinchein → Signature tab mein upload karein → "Clean White + Dark Ink" on rakhein taaki grey shadow hat jaye aur 10–20 KB mein perfect sign bane.</p>
+            </div>
+            <div class="guide-step">
+              <strong>3. PVC / ID Card A4 Print</strong>
+              <p>Aadhaar ya PAN ka Front aur Back select karein → "1 Set" ya "4 Sets" chunein → Generate A4 PDF dabayein aur seedha printer par 100% actual size mein print nikaalein.</p>
+            </div>
+            <div class="guide-step">
+              <strong>4. PDF Compress, Merge & Split</strong>
+              <p>Marksheet ya caste certificate ka size kam karne ke liye <b>Compress PDF</b> use karein. Multiple photos ko single PDF banane ke liye <b>Images → PDF</b> chunein.</p>
+            </div>
+            <div class="guide-step">
+              <strong>5. Android APK & Windows EXE Install Tip</strong>
+              <p>Free open-source build hone ki wajah se Android par "Install anyway" aur Windows par SmartScreen mein "More info → Run anyway" click karna normal hai. App 100% offline aur safe hai.</p>
+            </div>
           </div>
-          <div class="field">
-            <label for="eligMax">Max Age (Years)</label>
-            <input type="number" id="eligMax" value="27" min="1" max="100" />
-          </div>
-          <div class="field">
-            <label for="eligRelax">Upper Relaxation (Years)</label>
-            <select id="eligRelax">
-              <option value="0">+0 (General / EWS)</option>
-              <option value="3">+3 (OBC-NCL typical)</option>
-              <option value="5">+5 (SC / ST typical)</option>
-              <option value="10">+10 (PwBD typical)</option>
-            </select>
-          </div>
-        </div>
-        <button type="button" class="btn btn-primary" id="calcAgeBtn">Calculate Age</button>
-        <p class="note">Relaxation values above are editable common examples — verify exact limits in the official exam notification.</p>
 
-        <div id="ageOutput" class="hidden">
-          <div class="age-result">
-            <div class="age-tile"><div class="num" id="ageYears">0</div><div class="lbl">Years</div></div>
-            <div class="age-tile"><div class="num" id="ageMonths">0</div><div class="lbl">Months</div></div>
-            <div class="age-tile"><div class="num" id="ageDays">0</div><div class="lbl">Days</div></div>
-            <div class="age-tile"><div class="num" id="ageTotalDays">0</div><div class="lbl">Total Days</div></div>
-            <div class="age-tile"><div class="num" id="ageNextBday">0</div><div class="lbl">Days to Next Birthday</div></div>
-          </div>
-          <div id="eligBadge" class="badge ok"></div>
-          <p class="note" id="ageExtra"></p>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <span>FormSnap v1.0.0 — 100% Free Client-Side Utility</span>
-    <span>Hosted via Cloudflare Pages / GitHub Releases</span>
-  </footer>
-
-  <div id="toast" role="status" aria-live="polite"></div>
-
-  <script>
-    const APP_CONFIG = {
-      githubUser: "Goodklkl",
-      githubRepo: "formsnap-app",
-      appVersion: "1.0.0"
-    };
-
-    const $ = (id) => document.getElementById(id);
-
-    // Wire download links
-    (function initLinks() {
-      const base = `https://github.com/${APP_CONFIG.githubUser}/${APP_CONFIG.githubRepo}`;
-      $("apkDownloadBtn").href = `${base}/releases/latest/download/FormSnap-Android.apk`;
-      $("exeDownloadBtn").href = `${base}/releases/latest/download/FormSnap-Windows.exe`;
-      $("repoLinkBtn").href = base;
-      const today = new Date().toISOString().split("T")[0];
-      $("asOnInput").value = today;
-      $("dopDate").value = today;
-    })();
-
-    // Toast
-    let toastTimer = null;
-    function toast(msg, isErr = false) {
-      const el = $("toast");
-      el.textContent = msg;
-      el.className = "show" + (isErr ? " err" : "");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { el.className = ""; }, 3200);
-    }
-
-    // Tabs
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-        btn.classList.add("active");
-        $("tab-" + btn.dataset.tab).classList.add("active");
-      });
-    });
-
-    document.querySelectorAll(".subtab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".subtab-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".pdf-pane").forEach((p) => p.classList.remove("active"));
-        btn.classList.add("active");
-        $("pdf-" + btn.dataset.pdf).classList.add("active");
-      });
-    });
-
-    // Helpers
-    function downloadBlob(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-    }
-
-    function loadImageFromFile(file) {
-      return new Promise((resolve, reject) => {
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not load image")); };
-        img.src = url;
-      });
-    }
-
-    function canvasToBlob(canvas, type = "image/jpeg", quality = 0.9) {
-      return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
-    }
-
-    async function compressToTargetKB(canvas, maxKB) {
-      const targetBytes = Math.max(2, maxKB) * 1024;
-      let blob = await canvasToBlob(canvas, "image/jpeg", 0.95);
-      if (blob.size <= targetBytes) return { blob, quality: 0.95 };
-
-      let lo = 0.05, hi = 0.95, bestBlob = null, bestQ = 0.05;
-      for (let i = 0; i < 10; i++) {
-        const mid = (lo + hi) / 2;
-        const b = await canvasToBlob(canvas, "image/jpeg", mid);
-        if (b.size <= targetBytes) {
-          bestBlob = b; bestQ = mid; lo = mid;
-        } else {
-          hi = mid;
-        }
-      }
-      if (!bestBlob) {
-        bestBlob = await canvasToBlob(canvas, "image/jpeg", 0.05);
-        bestQ = 0.05;
-      }
-      return { blob: bestBlob, quality: bestQ };
-    }
-
-    function drawCoverOrContain(ctx, img, w, h, mode) {
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, w, h);
-      const ir = img.width / img.height;
-      const cr = w / h;
-      let sx = 0, sy = 0, sw = img.width, sh = img.height;
-      let dx = 0, dy = 0, dw = w, dh = h;
-      if (mode === "cover") {
-        if (ir > cr) { sw = img.height * cr; sx = (img.width - sw) / 2; }
-        else { sh = img.width / cr; sy = (img.height - sh) / 2; }
-        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
-      } else {
-        if (ir > cr) { dh = w / ir; dy = (h - dh) / 2; }
-        else { dw = h * ir; dx = (w - dw) / 2; }
-        ctx.drawImage(img, 0, 0, img.width, img.height, dx, dy, dw, dh);
-      }
-    }
-
-    function hexToRgb(hex) {
-      const n = parseInt(hex.replace("#", ""), 16);
-      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-    }
-
-    function replaceSolidBg(ctx, w, h, targetHex, tolerance) {
-      if (targetHex === "none") return;
-      const imgData = ctx.getImageData(0, 0, w, h);
-      const d = imgData.data;
-      const samples = [
-        [2, 2], [w - 3, 2], [Math.floor(w / 2), 2],
-        [2, Math.floor(h * 0.15)], [w - 3, Math.floor(h * 0.15)]
-      ];
-      let sr = 0, sg = 0, sb = 0, cnt = 0;
-      for (const [x, y] of samples) {
-        if (x < 0 || y < 0 || x >= w || y >= h) continue;
-        const idx = (y * w + x) * 4;
-        sr += d[idx]; sg += d[idx + 1]; sb += d[idx + 2]; cnt++;
-      }
-      if (!cnt) return;
-      sr /= cnt; sg /= cnt; sb /= cnt;
-      const [tr, tg, tb] = hexToRgb(targetHex);
-      const maxDist = tolerance * 2.4;
-
-      for (let i = 0; i < d.length; i += 4) {
-        const dr = d[i] - sr, dg = d[i + 1] - sg, db = d[i + 2] - sb;
-        const dist = Math.sqrt(dr * dr + dg * dg + db * db);
-        if (dist <= maxDist) {
-          const blend = dist < maxDist * 0.65 ? 1 : 1 - (dist - maxDist * 0.65) / (maxDist * 0.35);
-          d[i] = d[i] + (tr - d[i]) * blend;
-          d[i + 1] = d[i + 1] + (tg - d[i + 1]) * blend;
-          d[i + 2] = d[i + 2] + (tb - d[i + 2]) * blend;
-        }
-      }
-      ctx.putImageData(imgData, 0, 0);
-    }
-
-    function formatDDMMYYYY(iso) {
-      if (!iso) return "";
-      const [y, m, d] = iso.split("-");
-      return `${d}-${m}-${y}`;
-    }
-
-    function setFileList(elId, files) {
-      const box = $(elId);
-      box.textContent = "";
-      Array.from(files).forEach((f, idx) => {
-        const row = document.createElement("div");
-        row.textContent = `${idx + 1}. ${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
-        box.appendChild(row);
-      });
-    }
-
-    function parsePageRanges(str, maxPages) {
-      const out = new Set();
-      const parts = str.split(",").map((s) => s.trim()).filter(Boolean);
-      for (const p of parts) {
-        if (p.includes("-")) {
-          const [aStr, bStr] = p.split("-");
-          let a = parseInt(aStr, 10), b = parseInt(bStr, 10);
-          if (isNaN(a) || isNaN(b)) continue;
-          if (a > b) [a, b] = [b, a];
-          for (let i = Math.max(1, a); i <= Math.min(maxPages, b); i++) out.add(i - 1);
-        } else {
-          const n = parseInt(p, 10);
-          if (!isNaN(n) && n >= 1 && n <= maxPages) out.add(n - 1);
-        }
-      }
-      return Array.from(out).sort((a, b) => a - b);
-    }
-
-    // Lazy PDF.js loader (6.5.438 legacy ESM build)
-    let pdfjsPromise = null;
-    async function getPdfJs() {
-      if (!pdfjsPromise) {
-        pdfjsPromise = (async () => {
-          const lib = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.min.mjs");
-          lib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.worker.min.mjs";
-          return lib;
-        })();
-      }
-      return pdfjsPromise;
-    }
-
-    // ---------------- TAB 1: PASSPORT PHOTO ----------------
-    const PHOTO_PRESETS = {
-      ssc: [413, 531, 20, 50],
-      upsc: [500, 500, 20, 300],
-      bihar: [413, 531, 20, 50],
-      rrb: [413, 531, 30, 70],
-      neet: [413, 531, 10, 200],
-      jee: [413, 531, 10, 300],
-      cuet: [413, 531, 10, 200],
-      ibps: [200, 230, 20, 50],
-      pan_nsdl: [213, 213, 20, 50],
-      pan_uti: [213, 213, 10, 30],
-      passport: [630, 810, 20, 250]
-    };
-
-    let photoSourceImg = null;
-    let photoBgColor = "none";
-    let photoOutBlob = null;
-    let camStream = null;
-
-    $("photoPreset").addEventListener("change", () => {
-      const val = $("photoPreset").value;
-      if (PHOTO_PRESETS[val]) {
-        const [w, h, mn, mx] = PHOTO_PRESETS[val];
-        $("photoW").value = w; $("photoH").value = h;
-        $("photoMinKB").value = mn; $("photoMaxKB").value = mx;
-      }
-      if (photoSourceImg) renderPhoto();
-    });
-
-    document.querySelectorAll("#bgSwatches .swatch").forEach((sw) => {
-      sw.addEventListener("click", () => {
-        document.querySelectorAll("#bgSwatches .swatch").forEach((s) => s.classList.remove("active"));
-        sw.classList.add("active");
-        photoBgColor = sw.dataset.bg;
-        if (photoSourceImg) renderPhoto();
-      });
-    });
-
-    ["bgTol", "photoBright", "photoContrast"].forEach((id) => {
-      $(id).addEventListener("input", () => {
-        $(id + "Val").textContent = $(id).value;
-        if (photoSourceImg) renderPhoto();
-      });
-    });
-
-    $("dopToggle").addEventListener("change", () => {
-      $("dopFields").classList.toggle("hidden", !$("dopToggle").checked);
-      if (photoSourceImg) renderPhoto();
-    });
-
-    ["photoW", "photoH", "photoFit", "dopName", "dopDate"].forEach((id) => {
-      $(id).addEventListener("change", () => { if (photoSourceImg) renderPhoto(); });
-    });
-
-    $("photoInput").addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      try {
-        photoSourceImg = await loadImageFromFile(file);
-        await renderPhoto();
-        toast("Photo loaded!");
-      } catch {
-        toast("Could not read image file", true);
-      }
-    });
-
-    // Camera
-    $("openCamBtn").addEventListener("click", async () => {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        toast("Camera API unavailable in this browser — use Upload Photo instead.", true);
-        return;
-      }
-      try {
-        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
-        $("camVideo").srcObject = camStream;
-        $("camWrap").classList.remove("hidden");
-        $("captureCamBtn").classList.remove("hidden");
-        $("closeCamBtn").classList.remove("hidden");
-      } catch {
-        toast("Camera permission denied or unavailable.", true);
-      }
-    });
-
-    function stopCam() {
-      if (camStream) {
-        camStream.getTracks().forEach((t) => t.stop());
-        camStream = null;
-      }
-      $("camWrap").classList.add("hidden");
-      $("captureCamBtn").classList.add("hidden");
-      $("closeCamBtn").classList.add("hidden");
-    }
-    $("closeCamBtn").addEventListener("click", stopCam);
-
-    $("captureCamBtn").addEventListener("click", () => {
-      const video = $("camVideo");
-      if (!video.videoWidth) return;
-      const c = document.createElement("canvas");
-      c.width = video.videoWidth; c.height = video.videoHeight;
-      c.getContext("2d").drawImage(video, 0, 0);
-      const img = new Image();
-      img.onload = async () => {
-        photoSourceImg = img;
-        stopCam();
-        await renderPhoto();
-        toast("Camera photo captured!");
-      };
-      img.src = c.toDataURL("image/jpeg", 0.95);
-    });
-
-    async function renderPhoto() {
-      if (!photoSourceImg) { toast("Please upload or capture a photo first.", true); return; }
-      const w = Math.max(50, parseInt($("photoW").value, 10) || 413);
-      const h = Math.max(50, parseInt($("photoH").value, 10) || 531);
-      const maxKB = Math.max(2, parseFloat($("photoMaxKB").value) || 50);
-      const minKB = parseFloat($("photoMinKB").value) || 0;
-      const canvas = $("photoCanvas");
-      canvas.width = w; canvas.height = h;
-      const ctx = canvas.getContext("2d");
-
-      const dopOn = $("dopToggle").checked;
-      const stripH = dopOn ? Math.max(28, Math.round(h * 0.16)) : 0;
-      const imgH = h - stripH;
-
-      ctx.filter = `brightness(${$("photoBright").value}%) contrast(${$("photoContrast").value}%)`;
-      drawCoverOrContain(ctx, photoSourceImg, w, imgH, $("photoFit").value);
-      ctx.filter = "none";
-
-      replaceSolidBg(ctx, w, imgH, photoBgColor, parseInt($("bgTol").value, 10));
-
-      if (dopOn) {
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, imgH, w, stripH);
-        ctx.strokeStyle = "#111827";
-        ctx.lineWidth = Math.max(1, Math.round(w / 250));
-        ctx.beginPath(); ctx.moveTo(0, imgH); ctx.lineTo(w, imgH); ctx.stroke();
-
-        const name = ($("dopName").value || "CANDIDATE NAME").toUpperCase();
-        const dateStr = formatDDMMYYYY($("dopDate").value);
-        ctx.fillStyle = "#000000";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        const f1 = Math.max(10, Math.round(stripH * 0.34));
-        const f2 = Math.max(9, Math.round(stripH * 0.28));
-        ctx.font = `700 ${f1}px Arial, sans-serif`;
-        ctx.fillText(name, w / 2, imgH + stripH * 0.33, w - 10);
-        ctx.font = `600 ${f2}px Arial, sans-serif`;
-        ctx.fillText(dateStr ? `DOP: ${dateStr}` : "", w / 2, imgH + stripH * 0.72, w - 10);
-      }
-
-      const { blob, quality } = await compressToTargetKB(canvas, maxKB);
-      photoOutBlob = blob;
-      const kb = blob.size / 1024;
-      $("photoDimStat").textContent = `${w} × ${h} px`;
-      $("photoSizeStat").textContent = `${kb.toFixed(1)} KB` + (kb < minKB ? " (below min)" : kb > maxKB ? " (above max)" : " (OK)");
-      $("photoQStat").textContent = `${Math.round(quality * 100)}%`;
-      $("photoDownloadBtn").disabled = false;
-    }
-
-    $("photoProcessBtn").addEventListener("click", () => renderPhoto());
-    $("photoDownloadBtn").addEventListener("click", () => {
-      if (!photoOutBlob) return;
-      downloadBlob(photoOutBlob, `FormSnap-Photo-${$("photoPreset").value}.jpg`);
-      toast("Photo JPG downloaded!");
-    });
-
-    // Passport Sheet
-    function buildPassportSheetCanvas() {
-      const paper = $("sheetPaper").value;
-      const count = parseInt($("sheetCount").value, 10);
-      const pw = paper === "4x6" ? 1800 : 2480;
-      const ph = paper === "4x6" ? 1200 : 3508;
-      const c = document.createElement("canvas");
-      c.width = pw; c.height = ph;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, pw, ph);
-
-      const src = $("photoCanvas");
-      const cardW = Math.round(35 * 300 / 25.4);
-      const cardH = Math.round(45 * 300 / 25.4);
-      const gap = 36;
-      const maxCols = Math.max(1, Math.floor((pw - gap) / (cardW + gap)));
-      const cols = Math.min(maxCols, count <= 4 ? Math.min(count, maxCols) : count === 6 ? Math.min(3, maxCols) : maxCols);
-      const rows = Math.ceil(count / cols);
-      const totalW = cols * cardW + (cols - 1) * gap;
-      const totalH = rows * cardH + (rows - 1) * gap;
-      const startX = Math.max(12, Math.floor((pw - totalW) / 2));
-      const startY = Math.max(12, Math.floor((ph - totalH) / 2));
-
-      let drawn = 0;
-      for (let r = 0; r < rows && drawn < count; r++) {
-        for (let col = 0; col < cols && drawn < count; col++) {
-          const x = startX + col * (cardW + gap);
-          const y = startY + r * (cardH + gap);
-          ctx.drawImage(src, x, y, cardW, cardH);
-          ctx.strokeStyle = "#94a3b8";
-          ctx.lineWidth = 2;
-          ctx.strokeRect(x, y, cardW, cardH);
-          drawn++;
-        }
-      }
-      return { canvas: c, paper };
-    }
-
-    $("sheetPngBtn").addEventListener("click", async () => {
-      if (!photoSourceImg) { toast("Process a photo first!", true); return; }
-      const { canvas, paper } = buildPassportSheetCanvas();
-      const blob = await canvasToBlob(canvas, "image/png", 1);
-      downloadBlob(blob, `FormSnap-Passport-Sheet-${paper}.png`);
-      toast("Print sheet PNG downloaded!");
-    });
-
-    $("sheetPdfBtn").addEventListener("click", () => {
-      if (!photoSourceImg) { toast("Process a photo first!", true); return; }
-      if (!window.jspdf) { toast("jsPDF library not loaded yet — check internet.", true); return; }
-      const { canvas, paper } = buildPassportSheetCanvas();
-      const { jsPDF } = window.jspdf;
-      const doc = paper === "4x6"
-        ? new jsPDF({ orientation: "landscape", unit: "in", format: [4, 6] })
-        : new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      const w = paper === "4x6" ? 6 : 210;
-      const h = paper === "4x6" ? 4 : 297;
-      doc.addImage(canvas.toDataURL("image/jpeg", 0.94), "JPEG", 0, 0, w, h);
-      doc.save(`FormSnap-Passport-Sheet-${paper}.pdf`);
-      toast("Print sheet PDF downloaded!");
-    });
-
-    // ---------------- TAB 2: SIGNATURE & JOINER ----------------
-    const SIGN_PRESETS = {
-      ssc: [472, 236, 20],
-      upsc: [500, 200, 300],
-      ibps: [140, 60, 20],
-      pan: [400, 200, 50],
-      rrb: [400, 150, 70],
-      bihar: [300, 100, 20]
-    };
-    let signSourceImg = null;
-    let signOutBlob = null;
-    let joinPhotoImg = null;
-    let joinSignImg = null;
-    let joinOutBlob = null;
-
-    $("signPreset").addEventListener("change", () => {
-      const p = SIGN_PRESETS[$("signPreset").value];
-      if (p) { $("signW").value = p[0]; $("signH").value = p[1]; $("signMaxKB").value = p[2]; }
-      if (signSourceImg) renderSign();
-    });
-    $("signThresh").addEventListener("input", () => {
-      $("signThreshVal").textContent = $("signThresh").value;
-      if (signSourceImg) renderSign();
-    });
-    ["signW", "signH", "signMode"].forEach((id) => $(id).addEventListener("change", () => { if (signSourceImg) renderSign(); }));
-
-    $("signInput").addEventListener("change", async (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      signSourceImg = await loadImageFromFile(f);
-      await renderSign();
-      toast("Signature loaded!");
-    });
-
-    async function renderSign() {
-      if (!signSourceImg) { toast("Upload a signature image first.", true); return; }
-      const w = Math.max(40, parseInt($("signW").value, 10) || 472);
-      const h = Math.max(20, parseInt($("signH").value, 10) || 236);
-      const maxKB = Math.max(2, parseFloat($("signMaxKB").value) || 20);
-      const c = $("signCanvas");
-      c.width = w; c.height = h;
-      const ctx = c.getContext("2d");
-      drawCoverOrContain(ctx, signSourceImg, w, h, "contain");
-
-      const mode = $("signMode").value;
-      if (mode !== "orig") {
-        const thresh = parseInt($("signThresh").value, 10);
-        const id = ctx.getImageData(0, 0, w, h);
-        const d = id.data;
-        for (let i = 0; i < d.length; i += 4) {
-          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-          let v = lum;
-          if (mode === "bw") {
-            v = lum > thresh ? 255 : Math.max(0, (lum / thresh) * 90);
-          } else {
-            v = Math.min(255, Math.max(0, (lum - 128) * 1.4 + 145));
-          }
-          d[i] = d[i + 1] = d[i + 2] = v;
-        }
-        ctx.putImageData(id, 0, 0);
-      }
-
-      const { blob } = await compressToTargetKB(c, maxKB);
-      signOutBlob = blob;
-      $("signDimStat").textContent = `${w} × ${h} px`;
-      $("signSizeStat").textContent = `${(blob.size / 1024).toFixed(1)} KB`;
-      $("signDownloadBtn").disabled = false;
-    }
-
-    $("signProcessBtn").addEventListener("click", () => renderSign());
-    $("signDownloadBtn").addEventListener("click", () => {
-      if (!signOutBlob) return;
-      downloadBlob(signOutBlob, `FormSnap-Sign-${$("signPreset").value}.jpg`);
-      toast("Signature downloaded!");
-    });
-
-    // Joiner
-    $("joinPhotoIn").addEventListener("change", async (e) => {
-      if (e.target.files[0]) joinPhotoImg = await loadImageFromFile(e.target.files[0]);
-    });
-    $("joinSignIn").addEventListener("change", async (e) => {
-      if (e.target.files[0]) joinSignImg = await loadImageFromFile(e.target.files[0]);
-    });
-    $("useTabPhotoBtn").addEventListener("click", () => {
-      if (!photoSourceImg) { toast("Process a photo in Tab 1 first.", true); return; }
-      const img = new Image();
-      img.onload = () => { joinPhotoImg = img; toast("Processed photo linked!"); };
-      img.src = $("photoCanvas").toDataURL("image/jpeg", 0.95);
-    });
-    $("useTabSignBtn").addEventListener("click", () => {
-      if (!signSourceImg) { toast("Process a signature first.", true); return; }
-      const img = new Image();
-      img.onload = () => { joinSignImg = img; toast("Processed signature linked!"); };
-      img.src = $("signCanvas").toDataURL("image/jpeg", 0.95);
-    });
-
-    $("joinBuildBtn").addEventListener("click", async () => {
-      if (!joinPhotoImg || !joinSignImg) { toast("Select both Photo and Signature images.", true); return; }
-      const w = Math.max(150, parseInt($("joinW").value, 10) || 400);
-      const gap = Math.max(0, parseInt($("joinGap").value, 10) || 10);
-      const maxKB = Math.max(5, parseFloat($("joinMaxKB").value) || 50);
-
-      const pH = Math.round(w * (joinPhotoImg.height / joinPhotoImg.width));
-      const sH = Math.round(w * (joinSignImg.height / joinSignImg.width));
-      const c = $("joinCanvas");
-      c.width = w; c.height = pH + gap + sH + 8;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, c.width, c.height);
-      ctx.drawImage(joinPhotoImg, 0, 0, w, pH);
-      ctx.drawImage(joinSignImg, 0, pH + gap, w, sH);
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(1, 1, c.width - 2, c.height - 2);
-
-      const { blob } = await compressToTargetKB(c, maxKB);
-      joinOutBlob = blob;
-      $("joinSizeStat").textContent = `${c.width} × ${c.height} px • ${(blob.size / 1024).toFixed(1)} KB`;
-      $("joinDownloadBtn").disabled = false;
-      toast("Photo + Signature combined!");
-    });
-    $("joinDownloadBtn").addEventListener("click", () => {
-      if (!joinOutBlob) return;
-      downloadBlob(joinOutBlob, "FormSnap-Photo-Sign-Joined.jpg");
-    });
-
-    // ---------------- TAB 3: PDF SUITE ----------------
-    $("img2pdfQual").addEventListener("input", () => $("img2pdfQualVal").textContent = $("img2pdfQual").value);
-    $("compQual").addEventListener("input", () => $("compQualVal").textContent = $("compQual").value);
-    $("img2pdfInput").addEventListener("change", (e) => setFileList("img2pdfList", e.target.files));
-    $("mergeInput").addEventListener("change", (e) => setFileList("mergeList", e.target.files));
-
-    // Images -> PDF
-    $("img2pdfRunBtn").addEventListener("click", async () => {
-      const files = Array.from($("img2pdfInput").files);
-      if (!files.length) { toast("Select at least one image.", true); return; }
-      if (!window.PDFLib) { toast("pdf-lib not loaded — check internet connection.", true); return; }
-      const st = $("img2pdfStatus");
-      st.textContent = "Building PDF...";
-      try {
-        const { PDFDocument } = window.PDFLib;
-        const pdfDoc = await PDFDocument.create();
-        const mode = $("img2pdfPage").value;
-        const marginPt = (parseFloat($("img2pdfMargin").value) || 0) * 2.83465;
-        const qual = parseInt($("img2pdfQual").value, 10) / 100;
-
-        for (let i = 0; i < files.length; i++) {
-          st.textContent = `Processing image ${i + 1} / ${files.length}...`;
-          const img = await loadImageFromFile(files[i]);
-          const cv = document.createElement("canvas");
-          cv.width = img.width; cv.height = img.height;
-          const ctx = cv.getContext("2d");
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, cv.width, cv.height);
-          ctx.drawImage(img, 0, 0);
-          const jpgBlob = await canvasToBlob(cv, "image/jpeg", qual);
-          const jpgBytes = await jpgBlob.arrayBuffer();
-          const embedded = await pdfDoc.embedJpg(jpgBytes);
-
-          if (mode === "fit") {
-            const page = pdfDoc.addPage([img.width, img.height]);
-            page.drawImage(embedded, { x: 0, y: 0, width: img.width, height: img.height });
-          } else {
-            const isLand = img.width > img.height;
-            const baseW = mode === "letter" ? 612 : 595.28;
-            const baseH = mode === "letter" ? 792 : 841.89;
-            const pw = isLand ? baseH : baseW;
-            const ph = isLand ? baseW : baseH;
-            const page = pdfDoc.addPage([pw, ph]);
-            const maxW = Math.max(10, pw - marginPt * 2);
-            const maxH = Math.max(10, ph - marginPt * 2);
-            const ratio = Math.min(maxW / img.width, maxH / img.height);
-            const dw = img.width * ratio;
-            const dh = img.height * ratio;
-            page.drawImage(embedded, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
-          }
-        }
-        const bytes = await pdfDoc.save();
-        const blob = new Blob([bytes], { type: "application/pdf" });
-        downloadBlob(blob, "FormSnap-Images.pdf");
-        st.textContent = `Done! ${files.length} page(s) — ${(blob.size / 1024).toFixed(1)} KB.`;
-        toast("PDF created!");
-      } catch (err) {
-        st.textContent = "Error: " + err.message;
-        toast("Failed to build PDF.", true);
-      }
-    });
-
-    // Merge PDFs
-    $("mergeRunBtn").addEventListener("click", async () => {
-      const files = Array.from($("mergeInput").files);
-      if (files.length < 2) { toast("Select at least 2 PDF files.", true); return; }
-      if (!window.PDFLib) { toast("pdf-lib not loaded — check internet connection.", true); return; }
-      const st = $("mergeStatus");
-      st.textContent = "Merging PDFs...";
-      try {
-        const { PDFDocument } = window.PDFLib;
-        const merged = await PDFDocument.create();
-        for (const f of files) {
-          const src = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
-          const pages = await merged.copyPages(src, src.getPageIndices());
-          pages.forEach((p) => merged.addPage(p));
-        }
-        const bytes = await merged.save();
-        const blob = new Blob([bytes], { type: "application/pdf" });
-        downloadBlob(blob, "FormSnap-Merged.pdf");
-        st.textContent = `Merged ${files.length} PDFs (${merged.getPageCount()} pages, ${(blob.size / 1024).toFixed(1)} KB).`;
-        toast("PDFs merged!");
-      } catch (err) {
-        st.textContent = "Error: " + err.message;
-        toast("Merge failed.", true);
-      }
-    });
-
-    // Split PDF
-    $("splitRunBtn").addEventListener("click", async () => {
-      const file = $("splitInput").files[0];
-      const rangeStr = $("splitRange").value.trim();
-      if (!file || !rangeStr) { toast("Select a PDF and enter page range (e.g. 1-2, 4).", true); return; }
-      if (!window.PDFLib) { toast("pdf-lib not loaded.", true); return; }
-      const st = $("splitStatus");
-      try {
-        const { PDFDocument } = window.PDFLib;
-        const src = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
-        const total = src.getPageCount();
-        const indices = parsePageRanges(rangeStr, total);
-        if (!indices.length) { toast(`No valid pages found (PDF has ${total} page(s)).`, true); return; }
-        const out = await PDFDocument.create();
-        const copied = await out.copyPages(src, indices);
-        copied.forEach((p) => out.addPage(p));
-        const bytes = await out.save();
-        const blob = new Blob([bytes], { type: "application/pdf" });
-        downloadBlob(blob, "FormSnap-Split.pdf");
-        st.textContent = `Extracted ${indices.length} page(s) from ${total} — ${(blob.size / 1024).toFixed(1)} KB.`;
-        toast("PDF extracted!");
-      } catch (err) {
-        st.textContent = "Error: " + err.message;
-        toast("Split failed.", true);
-      }
-    });
-
-    // Compress PDF
-    $("compRunBtn").addEventListener("click", async () => {
-      const file = $("compInput").files[0];
-      if (!file) { toast("Select a PDF file first.", true); return; }
-      if (!window.PDFLib) { toast("pdf-lib not loaded.", true); return; }
-      const st = $("compStatus");
-      st.textContent = "Loading PDF renderer...";
-      try {
-        const pdfjsLib = await getPdfJs();
-        const raw = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: raw }).promise;
-        const scale = parseFloat($("compScale").value);
-        const qual = parseInt($("compQual").value, 10) / 100;
-        const { PDFDocument } = window.PDFLib;
-        const outPdf = await PDFDocument.create();
-
-        for (let i = 1; i <= pdf.numPages; i++) {
-          st.textContent = `Compressing page ${i} / ${pdf.numPages}...`;
-          const page = await pdf.getPage(i);
-          const vp1 = page.getViewport({ scale: 1 });
-          const vp = page.getViewport({ scale });
-          const cv = document.createElement("canvas");
-          cv.width = Math.round(vp.width);
-          cv.height = Math.round(vp.height);
-          const ctx = cv.getContext("2d");
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, cv.width, cv.height);
-          await page.render({ canvasContext: ctx, viewport: vp }).promise;
-
-          const jpgBlob = await canvasToBlob(cv, "image/jpeg", qual);
-          const embedded = await outPdf.embedJpg(await jpgBlob.arrayBuffer());
-          const newPage = outPdf.addPage([vp1.width, vp1.height]);
-          newPage.drawImage(embedded, { x: 0, y: 0, width: vp1.width, height: vp1.height });
-        }
-        const bytes = await outPdf.save();
-        const blob = new Blob([bytes], { type: "application/pdf" });
-        downloadBlob(blob, "FormSnap-Compressed.pdf");
-        st.textContent = `Original: ${(file.size / 1024).toFixed(1)} KB → New: ${(blob.size / 1024).toFixed(1)} KB`;
-        toast("PDF compressed!");
-      } catch (err) {
-        st.textContent = "Error: " + err.message + " (Internet required once for PDF.js engine)";
-        toast("PDF compression failed.", true);
-      }
-    });
-
-    // PDF -> JPG / ZIP
-    $("p2iRunBtn").addEventListener("click", async () => {
-      const file = $("p2iInput").files[0];
-      if (!file) { toast("Select a PDF file first.", true); return; }
-      const st = $("p2iStatus");
-      st.textContent = "Loading PDF renderer...";
-      try {
-        const pdfjsLib = await getPdfJs();
-        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-        const scale = parseFloat($("p2iScale").value);
-
-        if (pdf.numPages === 1) {
-          const page = await pdf.getPage(1);
-          const vp = page.getViewport({ scale });
-          const cv = document.createElement("canvas");
-          cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
-          const ctx = cv.getContext("2d");
-          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cv.width, cv.height);
-          await page.render({ canvasContext: ctx, viewport: vp }).promise;
-          const blob = await canvasToBlob(cv, "image/jpeg", 0.92);
-          downloadBlob(blob, "FormSnap-Page-1.jpg");
-          st.textContent = "Exported 1 page as JPG.";
-          toast("JPG exported!");
-          return;
-        }
-
-        if (!window.JSZip) { toast("JSZip not loaded — check internet connection.", true); return; }
-        const zip = new JSZip();
-        for (let i = 1; i <= pdf.numPages; i++) {
-          st.textContent = `Rendering page ${i} / ${pdf.numPages}...`;
-          const page = await pdf.getPage(i);
-          const vp = page.getViewport({ scale });
-          const cv = document.createElement("canvas");
-          cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
-          const ctx = cv.getContext("2d");
-          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cv.width, cv.height);
-          await page.render({ canvasContext: ctx, viewport: vp }).promise;
-          const blob = await canvasToBlob(cv, "image/jpeg", 0.9);
-          zip.file(`page-${String(i).padStart(2, "0")}.jpg`, blob);
-        }
-        const zipBlob = await zip.generateAsync({ type: "blob" });
-        downloadBlob(zipBlob, "FormSnap-PDF-Pages.zip");
-        st.textContent = `Exported ${pdf.numPages} pages as ZIP (${(zipBlob.size / 1024).toFixed(1)} KB).`;
-        toast("ZIP downloaded!");
-      } catch (err) {
-        st.textContent = "Error: " + err.message;
-        toast("PDF to Image failed.", true);
-      }
-    });
-
-    // ---------------- TAB 4: PVC CARD & BULK ZIP ----------------
-    let pvcFront = null, pvcBack = null;
-    $("pvcFrontIn").addEventListener("change", async (e) => {
-      if (e.target.files[0]) { pvcFront = await loadImageFromFile(e.target.files[0]); renderPvc(); }
-    });
-    $("pvcBackIn").addEventListener("change", async (e) => {
-      if (e.target.files[0]) { pvcBack = await loadImageFromFile(e.target.files[0]); renderPvc(); }
-    });
-    ["pvcLayout", "pvcTopMm", "pvcGapMm", "pvcBorder"].forEach((id) => $(id).addEventListener("change", renderPvc));
-    $("pvcRenderBtn").addEventListener("click", renderPvc);
-
-    function renderPvc() {
-      const c = $("pvcCanvas");
-      const ctx = c.getContext("2d");
-      const A4W = 2480, A4H = 3508;
-      c.width = A4W; c.height = A4H;
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, A4W, A4H);
-
-      const mm = (v) => Math.round(v * 300 / 25.4);
-      const cardW = mm(85.6);
-      const cardH = mm(53.98);
-      const top = mm(Math.max(5, parseFloat($("pvcTopMm").value) || 20));
-      const gap = mm(Math.max(2, parseFloat($("pvcGapMm").value) || 10));
-      const layout = $("pvcLayout").value;
-      const border = $("pvcBorder").checked;
-
-      const drawCard = (img, x, y, label) => {
-        if (img) {
-          ctx.drawImage(img, x, y, cardW, cardH);
-        } else {
-          ctx.fillStyle = "#f1f5f9";
-          ctx.fillRect(x, y, cardW, cardH);
-          ctx.fillStyle = "#64748b";
-          ctx.font = "700 42px Arial, sans-serif";
-          ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.fillText(label, x + cardW / 2, y + cardH / 2);
-        }
-        if (border) {
-          ctx.strokeStyle = "#334155";
-          ctx.lineWidth = 4;
-          ctx.strokeRect(x, y, cardW, cardH);
-        }
-      };
-
-      if (layout === "side") {
-        const startX = Math.round((A4W - (cardW * 2 + gap)) / 2);
-        drawCard(pvcFront, startX, top, "FRONT (85.6×53.98 mm)");
-        drawCard(pvcBack, startX + cardW + gap, top, "BACK (85.6×53.98 mm)");
-      } else {
-        const startX = Math.round((A4W - cardW) / 2);
-        drawCard(pvcFront, startX, top, "FRONT (85.6×53.98 mm)");
-        drawCard(pvcBack, startX, top + cardH + gap, "BACK (85.6×53.98 mm)");
-      }
-    }
-    renderPvc();
-
-    $("pvcPngBtn").addEventListener("click", async () => {
-      renderPvc();
-      const blob = await canvasToBlob($("pvcCanvas"), "image/png", 1);
-      downloadBlob(blob, "FormSnap-PVC-A4.png");
-      toast("PVC A4 PNG downloaded!");
-    });
-    $("pvcPdfBtn").addEventListener("click", () => {
-      if (!window.jspdf) { toast("jsPDF not loaded — check internet connection.", true); return; }
-      renderPvc();
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      doc.addImage($("pvcCanvas").toDataURL("image/jpeg", 0.95), "JPEG", 0, 0, 210, 297);
-      doc.save("FormSnap-PVC-A4-TrueScale.pdf");
-      toast("True-scale A4 PDF downloaded!");
-    });
-
-    // Bulk ZIP Resizer
-    $("bulkInput").addEventListener("change", (e) => setFileList("bulkList", e.target.files));
-    $("bulkRunBtn").addEventListener("click", async () => {
-      const files = Array.from($("bulkInput").files);
-      if (!files.length) { toast("Select images first.", true); return; }
-      if (!window.JSZip) { toast("JSZip not loaded — check internet connection.", true); return; }
-      const maxW = Math.max(50, parseInt($("bulkW").value, 10) || 800);
-      const maxH = Math.max(50, parseInt($("bulkH").value, 10) || 1000);
-      const maxKB = Math.max(5, parseFloat($("bulkMaxKB").value) || 100);
-      const keep = $("bulkKeepRatio").checked;
-      const st = $("bulkStatus");
-      try {
-        const zip = new JSZip();
-        for (let i = 0; i < files.length; i++) {
-          st.textContent = `Resizing ${i + 1} / ${files.length}...`;
-          const img = await loadImageFromFile(files[i]);
-          let w = maxW, h = maxH;
-          if (keep) {
-            const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
-            w = Math.max(1, Math.round(img.width * ratio));
-            h = Math.max(1, Math.round(img.height * ratio));
-          }
-          const cv = document.createElement("canvas");
-          cv.width = w; cv.height = h;
-          const ctx = cv.getContext("2d");
-          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(img, 0, 0, w, h);
-          const { blob } = await compressToTargetKB(cv, maxKB);
-          const baseName = files[i].name.replace(/\.[^.]+$/, "");
-          zip.file(`${baseName}-resized.jpg`, blob);
-        }
-        const zBlob = await zip.generateAsync({ type: "blob" });
-        downloadBlob(zBlob, "FormSnap-Bulk-Resized.zip");
-        st.textContent = `Done! ${files.length} image(s) packed (${(zBlob.size / 1024).toFixed(1)} KB).`;
-        toast("Bulk ZIP downloaded!");
-      } catch (err) {
-        st.textContent = "Error: " + err.message;
-        toast("Bulk resize failed.", true);
-      }
-    });
-
-    // ---------------- TAB 5: AGE CALCULATOR ----------------
-    $("calcAgeBtn").addEventListener("click", () => {
-      const dobVal = $("dobInput").value;
-      const asOnVal = $("asOnInput").value;
-      if (!dobVal || !asOnVal) { toast("Select both DOB and As-On date.", true); return; }
-      const dob = new Date(dobVal + "T00:00:00");
-      const asOn = new Date(asOnVal + "T00:00:00");
-      if (asOn < dob) { toast("As-On date cannot be earlier than DOB.", true); return; }
-
-      let years = asOn.getFullYear() - dob.getFullYear();
-      let months = asOn.getMonth() - dob.getMonth();
-      let days = asOn.getDate() - dob.getDate();
-
-      if (days < 0) {
-        months -= 1;
-        const prevMonth = new Date(asOn.getFullYear(), asOn.getMonth(), 0);
-        days += prevMonth.getDate();
-      }
-      if (months < 0) {
-        years -= 1;
-        months += 12;
-      }
-
-      const totalDays = Math.floor((asOn - dob) / 86400000);
-      let nextBday = new Date(asOn.getFullYear(), dob.getMonth(), dob.getDate());
-      if (nextBday < asOn) nextBday = new Date(asOn.getFullYear() + 1, dob.getMonth(), dob.getDate());
-      const daysToNext = Math.round((nextBday - asOn) / 86400000);
-
-      $("ageYears").textContent = years;
-      $("ageMonths").textContent = months;
-      $("ageDays").textContent = days;
-      $("ageTotalDays").textContent = totalDays.toLocaleString("en-IN");
-      $("ageNextBday").textContent = daysToNext;
-
-      const minAge = parseInt($("eligMin").value, 10) || 18;
-      const maxAge = (parseInt($("eligMax").value, 10) || 27) + (parseInt($("eligRelax").value, 10) || 0);
-      const badge = $("eligBadge");
-
-      const exactUnder = years < minAge;
-      const exactOver = years > maxAge || (years === maxAge && (months > 0 || days > 0));
-      if (!exactUnder && !exactOver) {
-        badge.className = "badge ok";
-        badge.textContent = `Eligible (${minAge} to ${maxAge} years range)`;
-      } else if (exactUnder) {
-        badge.className = "badge no";
-        badge.textContent = `Under-age (Minimum required: ${minAge} years)`;
-      } else {
-        badge.className = "badge no";
-        badge.textContent = `Over-age (Upper limit with relaxation: ${maxAge} years)`;
-      }
-
-      const weekday = dob.toLocaleDateString("en-IN", { weekday: "long" });
-      $("ageExtra").textContent = `Day of Birth: ${weekday} • Total Weeks: ${Math.floor(totalDays / 7).toLocaleString("en-IN")}`;
-      $("ageOutput").classList.remove("hidden");
-    });
-  </script>
-</body>
-</html>
+          <div class="card">
+            <h2>📋 Indian Exam Size Quick Reference</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Exam</th><th>Photo Size</th><th>Signature</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><b>SSC (CGL/CHSL/GD)</b></td><td>20–50 KB (3.5×4.5cm)</td><td>10–20 KB</td></tr>
+                  <tr><td><b>UPSC / NDA / CDS</b></td><td>20–300 KB (350×350px)</td><td>20–100 KB</td></tr>
+                  <tr><td><b>BPSC / Bihar Exams</b></td><td>20–50 KB (250×250px)</td><td>10–20 KB</td></tr>
+                  <tr><td><b>Railway RRB</b></td><td>30–70 KB (240×320px)</td><td>30–70 KB</td></tr>
+                  <tr><td><b>NEET / JEE / CUET</b></td><td>10–200 KB</td><td>4–30 KB</td></tr>
+                  <tr><td><b>IBPS / SBI Bank</b></td><td>20–50 KB (200×230px)</td><td>10–20 KB</td></tr>
+                  <tr><td><b>PAN Card</b></td><td>Max 50 KB (213×213px)</td><td>Max 50 KB</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div style="margin-top:14px; display
