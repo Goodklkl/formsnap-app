@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-android:
-    name: Build Android APK
+    name: Build Signed Release Android APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -30,25 +30,66 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Generate App Icon & Splash Assets
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin fonts-dejavu-core
+          rsvg-convert -w 1024 -h 1024 assets/icon.svg -o assets/icon-only.png
+          rsvg-convert -w 1024 -h 1024 assets/icon.svg -o assets/icon-foreground.png
+          rsvg-convert -w 512 -h 512 assets/icon.svg -o FormSnap-Icon-512.png
+          cat << 'EOF' > assets/bg.svg
+          <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="#4f46e5"/></svg>
+          EOF
+          cat << 'EOF' > assets/splash.svg
+          <svg xmlns="http://www.w3.org/2000/svg" width="2732" height="2732" viewBox="0 0 2732 2732">
+            <rect width="2732" height="2732" fill="#0b1020"/>
+            <rect x="966" y="966" width="800" height="800" rx="180" fill="#4f46e5"/>
+            <text x="1366" y="1485" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="380" font-weight="900" fill="#ffffff">FS</text>
+          </svg>
+          EOF
+          rsvg-convert -w 1024 -h 1024 assets/bg.svg -o assets/icon-background.png
+          rsvg-convert -w 2732 -h 2732 assets/splash.svg -o assets/splash.png
+
       - name: Generate Android project & sync
         run: |
           npx cap add android
+          npx --yes @capacitor/assets generate --android
           npx cap sync android
 
-      - name: Build Debug APK
+      - name: Build Unsigned Release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk FormSnap-Android.apk
+      - name: Align & Sign Release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > release.jks
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BUILD_TOOLS=$(ls -d "$SDK_DIR/build-tools"/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -f -v -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk app-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks release.jks \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KEYSTORE_PASSWORD" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --out FormSnap-Android.apk \
+            app-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --print-certs FormSnap-Android.apk
+          rm -f release.jks app-aligned.apk
 
-      - name: Upload Android APK artifact
+      - name: Upload Android Release APK & Store Icon
         uses: actions/upload-artifact@v4
         with:
           name: formsnap-android-apk
-          path: FormSnap-Android.apk
+          path: |
+            FormSnap-Android.apk
+            FormSnap-Icon-512.png
 
   build-windows:
     name: Build Windows EXE
@@ -92,8 +133,9 @@ jobs:
         with:
           tag_name: v1.0.0
           name: FormSnap v1.0.0
-          body: "Free client-side FormSnap app for Android (APK) and Windows (Portable EXE)."
+          body: "Free client-side FormSnap app for Android (Signed Release APK) and Windows (Portable EXE)."
           make_latest: true
           files: |
             release-files/FormSnap-Android.apk
             release-files/FormSnap-Windows.exe
+            release-files/FormSnap-Icon-512.png
