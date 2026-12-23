@@ -1,0 +1,8 @@
+{
+  "appId": "com.goodklkl.formsnap",
+  "appName": "FormSnap",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
