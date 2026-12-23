@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://formsnap-app.yadavjkr38.workers.dev/sitemap.xml
