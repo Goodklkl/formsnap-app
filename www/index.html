@@ -15,6 +15,61 @@
   <meta property="og:url" content="https://formsnap-app.yadavjkr38.workers.dev/" />
   <meta name="theme-color" content="#0f172a" />
 
+  <!-- Structured Data (SEO Rich Results) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "FormSnap",
+        "url": "https://formsnap-app.yadavjkr38.workers.dev/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web, Android, Windows",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+        "description": "Free 100% offline Indian exam photo resizer (20KB-50KB), Name/DOP strip maker, signature cleaner, CR80 PVC A4 print layout, age calculator, and client-side PDF tools."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "SSC ya Railway form ke liye photo 20KB se 50KB mein kaise resize karein?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "1. Passport Photo tab mein apni photo select karein, Exam Preset mein SSC ya Railway chunein, aur Resize & Compress dabayein. Photo exact KB range mein download ho jayegi."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Kya FormSnap par upload ki gayi photos aur PDFs safe hain?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Haan, FormSnap 100% client-side (offline) kaam karta hai. Aapki photos, signatures, aur PVC card files kabhi kisi server par upload nahi hoti."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "A4 sheet par PVC Card (Aadhaar / PAN / Voter ID) print layout kaise banayein?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "3. PVC A4 Print tab mein card ka front aur back image select karein. Tool automatically CR80 standard size (85.6x54mm) mein A4 print-ready PDF bana dega."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Exam form ke liye PDF compress, merge ya split kaise karein?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "4. PDF Tools tab mein jakar aap bina server upload ke apne marksheet ya certificates ka PDF merge, split, ya compress kar sakte hain."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
   <!-- Client-side libraries -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
@@ -234,6 +289,49 @@
     .guide-step p { font-size: 0.85rem; color: var(--muted); }
 
     .age-big { font-size: 1.45rem; font-weight: 800; color: var(--accent-2); margin: 6px 0; }
+
+    /* SEO Guide & FAQ Section */
+    .seo-section {
+      width: calc(100% - 28px);
+      max-width: 1120px;
+      margin: 24px auto 0;
+      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .seo-section h2 {
+      font-size: 1.1rem;
+      margin: 0 0 12px;
+      color: var(--text);
+    }
+    .seo-section .seo-sub {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .seo-faq {
+      margin-top: 10px;
+    }
+    .seo-faq details {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .seo-faq summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    .seo-faq p {
+      margin: 8px 0 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
 
     .web-footer {
       max-width: 1120px; margin: 28px auto 24px; padding: 18px 20px;
@@ -652,6 +750,76 @@
     <button type="button" class="apk-nav-item" data-tab="tab-age" onclick="switchTab('tab-age')"><span class="ico">🎂</span>Age</button>
     <button type="button" class="apk-nav-item" data-tab="tab-guide" onclick="switchTab('tab-guide')"><span class="ico">📘</span>Guide</button>
   </nav>
+
+  <!-- SEO EXAM SIZE GUIDE & FAQ (WEBSITE ONLY) -->
+  <section class="seo-section web-only" aria-label="Indian Exam Photo Size Guide and FAQ">
+    <h2>📋 Indian Exam Photo &amp; Signature Size Guide (2026)</h2>
+    <p class="seo-sub">SSC CGL/CHSL/GD, RRB Railway, UPSC, BPSC, Bihar Police, NEET/JEE aur PAN Card ke liye photo 20KB–50KB aur signature 10KB–20KB mein offline resize karein.</p>
+    <div class="table-wrap" style="margin-bottom:20px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Exam / Portal</th>
+            <th>Passport Photo</th>
+            <th>Signature</th>
+            <th>Format</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>SSC (CGL / CHSL / GD / MTS)</b></td>
+            <td>20 KB – 50 KB (3.5×4.5 cm)</td>
+            <td>10 KB – 20 KB (4×2 cm)</td>
+            <td>JPG / JPEG</td>
+          </tr>
+          <tr>
+            <td><b>RRB (NTPC / Group D / ALP)</b></td>
+            <td>30 KB – 70 KB (240×320 px)</td>
+            <td>10 KB – 40 KB</td>
+            <td>JPG / JPEG</td>
+          </tr>
+          <tr>
+            <td><b>UPSC (CSE / NDA / CDS)</b></td>
+            <td>20 KB – 300 KB (350×350 px)</td>
+            <td>20 KB – 100 KB</td>
+            <td>JPG / JPEG</td>
+          </tr>
+          <tr>
+            <td><b>BPSC / Bihar Police / BSSC</b></td>
+            <td>20 KB – 50 KB (250×250 px)</td>
+            <td>10 KB – 20 KB</td>
+            <td>JPG / JPEG</td>
+          </tr>
+          <tr>
+            <td><b>IBPS / SBI / NEET / PAN Card</b></td>
+            <td>20 KB – 50 KB</td>
+            <td>10 KB – 30 KB</td>
+            <td>JPG / JPEG</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>❓ Frequently Asked Questions (FAQ)</h2>
+    <div class="seo-faq">
+      <details>
+        <summary>SSC ya Railway form ke liye photo 20KB se 50KB mein kaise resize karein?</summary>
+        <p>Upar <strong>1. Passport Photo</strong> tab mein apni photo select karein, Exam Preset mein SSC ya Railway chunein, Name/DOP strip chahiye toh tick karein, aur Resize dabayein. Photo exact KB range mein JPG format mein download ho jayegi.</p>
+      </details>
+      <details>
+        <summary>Kya FormSnap par upload ki gayi photos aur PDFs safe hain?</summary>
+        <p>Haan, FormSnap 100% client-side (offline) kaam karta hai. Aapki photos, signatures, aur Aadhaar/PAN PVC print files kabhi kisi server par upload nahi hoti — sab kuch aapke device par hi process hota hai.</p>
+      </details>
+      <details>
+        <summary>A4 sheet par PVC Card (Aadhaar / PAN / Voter ID) print layout kaise banayein?</summary>
+        <p><strong>3. PVC A4 Print</strong> tab mein card ka front aur back image select karein. Tool automatically CR80 standard size (85.6×54mm) mein A4 print-ready PDF bana dega jise aap seedha cyber cafe ya home printer se 100% actual size par print kar sakte hain.</p>
+      </details>
+      <details>
+        <summary>Exam form ke liye PDF compress, merge ya split kaise karein?</summary>
+        <p><strong>4. PDF Tools</strong> tab mein jakar aap bina server upload ke apne marksheet ya certificates ko Images → PDF, Compress PDF, Merge PDF, ya Split Pages kar sakte hain.</p>
+      </details>
+    </div>
+  </section>
 
   <!-- WEB FOOTER -->
   <footer class="web-footer web-only">
