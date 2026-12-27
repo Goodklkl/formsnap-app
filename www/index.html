@@ -14,23 +14,6 @@
   <meta property="og:url" content="https://formsnap-app.yadavjkr38.workers.dev/" />
   <meta name="theme-color" content="#0f172a" />
 
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "WebApplication",
-        "name": "FormSnap",
-        "url": "https://formsnap-app.yadavjkr38.workers.dev/",
-        "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "Web, Android, Windows",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
-        "description": "Free 100% offline Indian exam photo resizer (20KB-50KB), Name/DOP strip maker, signature cleaner, CR80 PVC A4 print layout, age calculator, and client-side PDF tools."
-      }
-    ]
-  }
-  </script>
-
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
@@ -197,7 +180,6 @@
       background: var(--bg); border: 1px solid var(--border);
       padding: 8px 10px; border-radius: var(--radius-sm); margin-bottom: 12px;
     }
-    .edit-toolbar .lbl { font-size: 0.75rem; font-weight: 700; color: var(--muted); margin-right: 4px; }
 
     .dropzone {
       display: block; border: 2px dashed var(--border); border-radius: var(--radius);
@@ -241,11 +223,6 @@
     }
     .sub-tab.active { background: var(--accent-soft); color: var(--accent-2); border-color: var(--accent); }
 
-    .table-wrap { overflow-x: auto; margin-top: 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { background: var(--surface-2); color: var(--accent-2); font-weight: 700; }
-
     .guide-step {
       padding: 12px; border-radius: var(--radius-sm); background: var(--bg);
       border: 1px solid var(--border); margin-bottom: 10px;
@@ -254,8 +231,29 @@
     .guide-step p { font-size: 0.85rem; color: var(--muted); }
 
     .age-big { font-size: 1.45rem; font-weight: 800; color: var(--accent-2); margin: 6px 0; }
-
     .status-msg { margin-top: 8px; font-size: 0.82rem; color: var(--accent-2); min-height: 18px; }
+
+    /* UNIVERSAL IMAGE EDITOR & CROP MODAL */
+    .editor-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); z-index: 200;
+      display: none; align-items: center; justify-content: center; padding: 10px;
+    }
+    .editor-backdrop.open { display: flex; }
+    .editor-modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      max-width: 720px; width: 100%; max-height: 94vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .editor-head {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .editor-canvas-wrap {
+      position: relative; background: #000; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; min-height: 280px; max-height: 46vh; touch-action: none; user-select: none;
+    }
+    #editorCanvas { max-width: 100%; max-height: 46vh; display: block; cursor: crosshair; }
+    .editor-controls { padding: 12px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .editor-btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
   </style>
 </head>
 <body class="platform-web">
@@ -275,7 +273,7 @@
   <section class="web-hero web-only">
     <div>
       <h1>Free Indian Exam &amp; Cyber Cafe Utility</h1>
-      <p>100% Client-Side &amp; Private — aapki photos aur documents kabhi kisi server par upload nahi hote.</p>
+      <p>100% Client-Side &amp; Private — Crop, Rotate, Flip, Enhance, Resize &amp; PDF Tools bina server upload ke.</p>
     </div>
   </section>
 
@@ -316,15 +314,8 @@
             </label>
 
             <div class="edit-toolbar">
-              <span class="lbl">EDIT:</span>
-              <button type="button" class="btn btn-sm" onclick="rotatePhoto(-90)">↺ Rotate L</button>
-              <button type="button" class="btn btn-sm" onclick="rotatePhoto(90)">↻ Rotate R</button>
-              <span class="badge" id="photoRotBadge">0°</span>
-            </div>
-
-            <div class="row-2">
-              <div class="field"><label>Brightness (<span id="photoBrightVal">100</span>%)</label><input type="range" id="photoBright" min="50" max="150" value="100" oninput="document.getElementById('photoBrightVal').textContent=this.value" /></div>
-              <div class="field"><label>Contrast (<span id="photoContVal">100</span>%)</label><input type="range" id="photoCont" min="50" max="150" value="100" oninput="document.getElementById('photoContVal').textContent=this.value" /></div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openEditor('photo')">✂️ Crop &amp; Edit Photo</button>
+              <span class="badge" id="photoEditStatus">Original</span>
             </div>
 
             <div class="field">
@@ -350,10 +341,16 @@
               <div class="field"><label>Max Size (KB)</label><input type="number" id="photoMaxKB" value="48" min="5" max="2000" /></div>
             </div>
 
-            <label class="check-row">
-              <input type="checkbox" id="photoDopCheck" onchange="toggleDopFields()" />
-              Name &amp; Date of Photo (DOP) Strip Lagayein
-            </label>
+            <div class="row-2">
+              <label class="check-row" style="margin:0;">
+                <input type="checkbox" id="photoDopCheck" onchange="toggleDopFields()" />
+                Name &amp; DOP Strip
+              </label>
+              <label class="check-row" style="margin:0;">
+                <input type="checkbox" id="photoBorderCheck" onchange="schedulePhotoPreview()" />
+                Thin Black Border
+              </label>
+            </div>
             <div id="dopFields" style="display:none;" class="row-2">
               <div class="field"><label>Candidate Name (Optional)</label><input type="text" id="dopName" placeholder="e.g. CANDIDATE NAME" /></div>
               <div class="field"><label>Date of Photo (DOP)</label><input type="date" id="dopDate" /></div>
@@ -369,13 +366,14 @@
             </div>
             <div class="stat-row" id="photoStats"></div>
             <div style="margin-top:12px;">
-              <button type="button" class="btn btn-primary btn-full" id="photoDownloadBtn" style="display:none;" onclick="downloadBlob(photoResultBlob, 'FormSnap-Photo.jpg')">⬇ Save / Download Exam Photo (JPG)</button>
+              <button type="button" class="btn btn-primary btn-full" id="photoDownloadBtn" style="display:none;" onclick="downloadBlob(photoResultBlob, 'FormSnap-Photo.jpg')">⬇ Save Exam Photo (JPG)</button>
+              <button type="button" class="btn btn-full" id="photoSheetBtn" style="display:none; margin-top:8px;" onclick="downloadPassportSheet()">🖨️ Download 6-Copy A4 Print PDF</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- TAB 2: SIGNATURE (FIXED ADAPTIVE CLEANER + EDIT) -->
+      <!-- TAB 2: SIGNATURE -->
       <section id="tab-sign" class="panel">
         <div class="grid-2">
           <div class="card">
@@ -387,10 +385,8 @@
             </label>
 
             <div class="edit-toolbar">
-              <span class="lbl">EDIT:</span>
-              <button type="button" class="btn btn-sm" onclick="rotateSign(-90)">↺ Rotate L</button>
-              <button type="button" class="btn btn-sm" onclick="rotateSign(90)">↻ Rotate R</button>
-              <span class="badge" id="signRotBadge">0°</span>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openEditor('sign')">✂️ Crop &amp; Edit Sign</button>
+              <span class="badge" id="signEditStatus">Original</span>
             </div>
 
             <div class="field">
@@ -413,14 +409,27 @@
               <div class="field"><label>Max Size (KB)</label><input type="number" id="signMaxKB" value="19" /></div>
             </div>
 
-            <label class="check-row">
-              <input type="checkbox" id="signCleanCheck" checked />
-              Smooth Adaptive Clean White + Dark Ink
-            </label>
-
             <div class="row-2">
-              <div class="field"><label>Whiteness Cutoff (<span id="signSensVal">18</span>)</label><input type="range" id="signSens" min="5" max="45" value="18" oninput="document.getElementById('signSensVal').textContent=this.value" /></div>
-              <div class="field"><label>Ink Darkness (<span id="signDarkVal">1.8</span>x)</label><input type="range" id="signDark" min="1.0" max="3.0" step="0.1" value="1.8" oninput="document.getElementById('signDarkVal').textContent=this.value" /></div>
+              <label class="check-row" style="margin:0;">
+                <input type="checkbox" id="signCleanCheck" checked />
+                Ultra Clean White Paper
+              </label>
+              <label class="check-row" style="margin:0;">
+                <input type="checkbox" id="signAutoTrim" checked />
+                Auto-Trim White Edges
+              </label>
+            </div>
+            <div class="field" style="margin-top:8px;">
+              <label>Ink Style (Pen Color)</label>
+              <select id="signInkColor" onchange="scheduleSignPreview()">
+                <option value="black" selected>Pure Black Ink (SSC/UPSC/NEET Best)</option>
+                <option value="blue">Deep Blue Ball Pen</option>
+                <option value="orig">Original Darkened Ink</option>
+              </select>
+            </div>
+            <div class="row-2">
+              <div class="field"><label>Background Clean (<span id="signSensVal">16</span>)</label><input type="range" id="signSens" min="4" max="42" value="16" oninput="document.getElementById('signSensVal').textContent=this.value; scheduleSignPreview()" /></div>
+              <div class="field"><label>Ink Boldness (<span id="signDarkVal">2.2</span>x)</label><input type="range" id="signDark" min="1.0" max="3.5" step="0.1" value="2.2" oninput="document.getElementById('signDarkVal').textContent=this.value; scheduleSignPreview()" /></div>
             </div>
 
             <button type="button" class="btn btn-primary btn-full" onclick="processSignature()">⚡ Clean &amp; Resize Signature</button>
@@ -439,7 +448,7 @@
         </div>
       </section>
 
-      <!-- TAB 3: PVC / ID CARD A4 (WITH ROTATE) -->
+      <!-- TAB 3: PVC / ID CARD A4 -->
       <section id="tab-pvc" class="panel">
         <div class="grid-2">
           <div class="card">
@@ -453,9 +462,8 @@
                   <div class="dz-sub" id="pvcFrontLabel">Select Front</div>
                 </label>
                 <div class="edit-toolbar">
-                  <button type="button" class="btn btn-sm" onclick="rotatePvc('front', -90)">↺ L</button>
-                  <button type="button" class="btn btn-sm" onclick="rotatePvc('front', 90)">↻ R</button>
-                  <span class="badge" id="pvcFrontRot">0°</span>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="openEditor('pvcFront')">✂️ Crop &amp; Edit</button>
+                  <span class="badge" id="pvcFrontEditStatus">Raw</span>
                 </div>
               </div>
               <div>
@@ -465,9 +473,8 @@
                   <div class="dz-sub" id="pvcBackLabel">Optional Back</div>
                 </label>
                 <div class="edit-toolbar">
-                  <button type="button" class="btn btn-sm" onclick="rotatePvc('back', -90)">↺ L</button>
-                  <button type="button" class="btn btn-sm" onclick="rotatePvc('back', 90)">↻ R</button>
-                  <span class="badge" id="pvcBackRot">0°</span>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="openEditor('pvcBack')">✂️ Crop &amp; Edit</button>
+                  <span class="badge" id="pvcBackEditStatus">Raw</span>
                 </div>
               </div>
             </div>
@@ -494,7 +501,7 @@
         </div>
       </section>
 
-      <!-- TAB 4: PDF TOOLS (WITH PREVIEW + DOWNLOAD BUTTONS) -->
+      <!-- TAB 4: PDF TOOLS -->
       <section id="tab-pdf" class="panel">
         <div class="card">
           <h2>📄 All-in-One Offline PDF Tools</h2>
@@ -604,12 +611,61 @@
       <section id="tab-guide" class="panel">
         <div class="card">
           <h2>📘 FormSnap User Guide</h2>
-          <div class="guide-step"><strong>1. Smooth Signature Clean</strong><p>Rotate buttons se sign seedha karein, "Whiteness Cutoff" slider adjust karein taaki paper saaf white ho jaye bina kaale dhabbe ke.</p></div>
-          <div class="guide-step"><strong>2. PVC Card Rotate &amp; Print</strong><p>Front aur Back upload karne ke baad ↺ / ↻ buttons se sideways cards ko seedha karein, phir Generate A4 PDF dabakar download karein.</p></div>
-          <div class="guide-step"><strong>3. PDF Preview &amp; Download</strong><p>Convert, Compress, Merge ya Split ke baad neeche "Preview PDF" se pages dekhein aur "Save / Download PDF" button se save karein.</p></div>
+          <div class="guide-step"><strong>1. Full Crop &amp; Edit Studio</strong><p>Photo, Signature, ya PVC Front/Back upload karke <b>"✂️ Crop &amp; Edit"</b> button dabayein. Canvas par ungli ya mouse se drag karke crop box set karein, Rotate, Flip, Brightness, Contrast, Saturation, ya B&amp;W adjust karein, phir Apply dabayein.</p></div>
+          <div class="guide-step"><strong>2. Smooth Signature Clean</strong><p>"Whiteness Cutoff" aur "Ink Darkness" sliders se grey shadow hatakar crisp white background aur dark ink signature banayein.</p></div>
+          <div class="guide-step"><strong>3. PDF Preview &amp; Download</strong><p>Convert, Compress, Merge ya Split ke baad "👁️ Preview PDF" se pages dekhein aur "⬇ Save / Download PDF" se save karein.</p></div>
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- UNIVERSAL CROP & EDIT MODAL -->
+  <div id="editorModal" class="editor-backdrop">
+    <div class="editor-modal">
+      <div class="editor-head">
+        <strong>✂️ FormSnap Image Editor (Drag to Crop)</strong>
+        <button type="button" class="btn btn-sm" onclick="closeEditor()">✕ Cancel</button>
+      </div>
+      <div class="editor-canvas-wrap">
+        <canvas id="editorCanvas"></canvas>
+      </div>
+      <div class="editor-controls">
+        <div class="editor-btn-row">
+          <button type="button" class="btn btn-sm" onclick="edTransform('rotL')">↺ 90°</button>
+          <button type="button" class="btn btn-sm" onclick="edTransform('rotR')">↻ 90°</button>
+          <button type="button" class="btn btn-sm" onclick="edTransform('flipH')">⇄ Flip H</button>
+          <button type="button" class="btn btn-sm" onclick="edTransform('flipV')">⇅ Flip V</button>
+          <button type="button" class="btn btn-sm" onclick="edTransform('gray')">B&amp;W</button>
+          <button type="button" class="btn btn-sm" onclick="edTransform('auto')">✨ Auto Enhance</button>
+          <button type="button" class="btn btn-sm" onclick="edSelectAll()">⛶ Full</button>
+          <button type="button" class="btn btn-sm" onclick="edReset()">↺ Reset</button>
+        </div>
+        <div class="editor-btn-row" style="align-items:center;">
+          <span style="font-size:0.74rem; color:var(--muted); font-weight:700;">CROP RATIO:</span>
+          <button type="button" class="btn btn-sm" onclick="setCropRatio(0)">Free</button>
+          <button type="button" class="btn btn-sm" onclick="setCropRatio(1)">1:1</button>
+          <button type="button" class="btn btn-sm" onclick="setCropRatio(3.5/4.5)">Passport</button>
+          <button type="button" class="btn btn-sm" onclick="setCropRatio(85.6/54)">PVC Card</button>
+          <button type="button" class="btn btn-sm" onclick="setCropRatio(140/60)">Sign</button>
+        </div>
+        <div class="field" style="margin:0;">
+          <label>Straighten / Tilt (<span id="edTiltVal">0</span>°)</label>
+          <input type="range" id="edTilt" min="-45" max="45" step="0.5" value="0" oninput="document.getElementById('edTiltVal').textContent=this.value; scheduleEditorRender()" />
+        </div>
+        <div class="row-2">
+          <div class="field" style="margin:0;"><label>Brightness (<span id="edBrightVal">100</span>%)</label><input type="range" id="edBright" min="40" max="180" value="100" oninput="scheduleEditorRender()" /></div>
+          <div class="field" style="margin:0;"><label>Contrast (<span id="edContVal">100</span>%)</label><input type="range" id="edCont" min="40" max="180" value="100" oninput="scheduleEditorRender()" /></div>
+        </div>
+        <div class="row-2">
+          <div class="field" style="margin:0;"><label>Saturation (<span id="edSatVal">100</span>%)</label><input type="range" id="edSat" min="0" max="200" value="100" oninput="scheduleEditorRender()" /></div>
+          <div class="field" style="margin:0;"><label>Warmth / Sepia (<span id="edSepVal">0</span>%)</label><input type="range" id="edSepia" min="0" max="100" value="0" oninput="document.getElementById('edSepVal').textContent=this.value; scheduleEditorRender()" /></div>
+        </div>
+        <div class="row-2">
+          <button type="button" class="btn btn-full" onclick="closeEditor()">Cancel</button>
+          <button type="button" class="btn btn-primary btn-full" onclick="applyEditor()">✅ Apply Crop &amp; Edit</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <nav class="apk-bottom-nav apk-only">
@@ -624,8 +680,50 @@
   <script>
     let photoResultBlob = null, signResultBlob = null, pvcResultBlob = null;
     let pdfResultBlob = null, pdfResultName = 'FormSnap-Output.pdf';
-    let photoRot = 0, signRot = 0, pvcRot = { front: 0, back: 0 };
     let currentPlatform = 'web';
+
+    // Stored edited canvases per slot
+    const editedCanvases = { photo: null, sign: null, pvcFront: null, pvcBack: null };
+    /* ======== LIVE SMOOTH AUTO-PREVIEW ENGINE ======== */
+    let _photoTimer = null, _signTimer = null, _pvcTimer = null, _edRaf = null;
+
+    function schedulePhotoPreview() {
+      clearTimeout(_photoTimer);
+      _photoTimer = setTimeout(() => {
+        const hasSrc = editedCanvases.photo || (document.getElementById('photoInput').files && document.getElementById('photoInput').files[0]);
+        if (hasSrc) processPhoto();
+      }, 180);
+    }
+
+    function scheduleSignPreview() {
+      clearTimeout(_signTimer);
+      _signTimer = setTimeout(() => {
+        const hasSrc = editedCanvases.sign || (document.getElementById('signInput').files && document.getElementById('signInput').files[0]);
+        if (hasSrc) processSignature();
+      }, 140);
+    }
+
+    function schedulePvcPreview() {
+      clearTimeout(_pvcTimer);
+      _pvcTimer = setTimeout(() => {
+        const hasFront = editedCanvases.pvcFront || (document.getElementById('pvcFront').files && document.getElementById('pvcFront').files[0]);
+        if (hasFront) generatePvcPdf();
+      }, 220);
+    }
+
+    function scheduleEditorRender() {
+      if (_edRaf) cancelAnimationFrame(_edRaf);
+      _edRaf = requestAnimationFrame(() => {
+        renderEditor();
+        _edRaf = null;
+      });
+    }
+
+
+    // Editor state
+    let edTarget = null, edImg = null, edRot = 0, edFlipH = 1, edFlipV = 1, edGray = 0, edCropRatio = 0;
+    let edCrop = null; // {x,y,w,h} in canvas CSS pixels
+    let isDragging = false, dragStart = null;
 
     const PHOTO_PRESETS = {
       ssc:  { w: 275, h: 354, min: 20, max: 48 },
@@ -672,20 +770,8 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function rotatePhoto(deg) {
-      photoRot = (photoRot + deg + 360) % 360;
-      document.getElementById('photoRotBadge').textContent = photoRot + '°';
-    }
-    function rotateSign(deg) {
-      signRot = (signRot + deg + 360) % 360;
-      document.getElementById('signRotBadge').textContent = signRot + '°';
-    }
-    function rotatePvc(side, deg) {
-      pvcRot[side] = (pvcRot[side] + deg + 360) % 360;
-      document.getElementById(side === 'front' ? 'pvcFrontRot' : 'pvcBackRot').textContent = pvcRot[side] + '°';
-    }
-
     function applyPhotoPreset() {
+      setTimeout(schedulePhotoPreview, 20);
       const p = PHOTO_PRESETS[document.getElementById('photoPreset').value];
       if (!p) return;
       document.getElementById('photoW').value = p.w;
@@ -694,6 +780,7 @@
       document.getElementById('photoMaxKB').value = p.max;
     }
     function applySignPreset() {
+      setTimeout(scheduleSignPreview, 20);
       const p = SIGN_PRESETS[document.getElementById('signPreset').value];
       if (!p) return;
       document.getElementById('signW').value = p.w;
@@ -702,6 +789,7 @@
       document.getElementById('signMaxKB').value = p.max;
     }
     function toggleDopFields() {
+      setTimeout(schedulePhotoPreview, 20);
       const c = document.getElementById('photoDopCheck').checked;
       document.getElementById('dopFields').style.display = c ? 'grid' : 'none';
       if (c && !document.getElementById('dopDate').value) document.getElementById('dopDate').value = new Date().toISOString().slice(0, 10);
@@ -715,21 +803,6 @@
         img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Image load failed')); };
         img.src = url;
       });
-    }
-
-    function getRotatedCanvas(img, deg, filterCss) {
-      const swap = deg === 90 || deg === 270;
-      const c = document.createElement('canvas');
-      c.width = swap ? img.height : img.width;
-      c.height = swap ? img.width : img.height;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, c.width, c.height);
-      if (filterCss) ctx.filter = filterCss;
-      ctx.translate(c.width / 2, c.height / 2);
-      ctx.rotate(deg * Math.PI / 180);
-      ctx.drawImage(img, -img.width / 2, -img.height / 2);
-      return c;
     }
 
     function canvasToJpegBlob(canvas, quality) {
@@ -794,20 +867,208 @@
       setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 2000);
     }
 
+    /* ======== UNIVERSAL EDITOR LOGIC ======== */
+    async function openEditor(slot) {
+      const inputMap = { photo: 'photoInput', sign: 'signInput', pvcFront: 'pvcFront', pvcBack: 'pvcBack' };
+      const inp = document.getElementById(inputMap[slot]);
+      if (!inp || !inp.files || !inp.files[0]) { alert('Pehle image select karein.'); return; }
+      edTarget = slot;
+      edImg = await loadImage(inp.files[0]);
+      edReset();
+      document.getElementById('editorModal').classList.add('open');
+      renderEditor();
+    }
+
+    function closeEditor() {
+      document.getElementById('editorModal').classList.remove('open');
+    }
+
+    function edReset() {
+      edRot = 0; edFlipH = 1; edFlipV = 1; edGray = 0; edCrop = null;
+      document.getElementById('edBright').value = 100;
+      document.getElementById('edCont').value = 100;
+      document.getElementById('edSat').value = 100;
+      document.getElementById('edSepia').value = 0;
+      const tilt = document.getElementById('edTilt');
+      if (tilt) { tilt.value = 0; document.getElementById('edTiltVal').textContent = '0'; }
+      edCropRatio = 0;
+      renderEditor();
+    }
+
+    function setCropRatio(ratio) {
+      edCropRatio = ratio;
+      if (!ratio || !edImg) { edCrop = null; renderEditor(); return; }
+      const canvas = document.getElementById('editorCanvas');
+      let cw = canvas.width * 0.85, ch = cw / ratio;
+      if (ch > canvas.height * 0.85) { ch = canvas.height * 0.85; cw = ch * ratio; }
+      edCrop = { x: (canvas.width - cw) / 2, y: (canvas.height - ch) / 2, w: cw, h: ch };
+      renderEditor();
+    }
+
+    function edSelectAll() { edCrop = null; renderEditor(); }
+
+    function edTransform(action) {
+      if (action === 'rotL') edRot = (edRot + 270) % 360;
+      if (action === 'rotR') edRot = (edRot + 90) % 360;
+      if (action === 'flipH') edFlipH *= -1;
+      if (action === 'flipV') edFlipV *= -1;
+      if (action === 'gray') edGray = edGray ? 0 : 100;
+      if (action === 'auto') {
+        document.getElementById('edBright').value = 108;
+        document.getElementById('edCont').value = 122;
+        document.getElementById('edSat').value = 112;
+      }
+      edCrop = null;
+      renderEditor();
+    }
+
+    function getEditorFilter() {
+      const b = document.getElementById('edBright').value;
+      const c = document.getElementById('edCont').value;
+      const s = document.getElementById('edSat').value;
+      const sep = document.getElementById('edSepia').value;
+      document.getElementById('edBrightVal').textContent = b;
+      document.getElementById('edContVal').textContent = c;
+      document.getElementById('edSatVal').textContent = s;
+      return `brightness(${b}%) contrast(${c}%) saturate(${s}%) grayscale(${edGray}%) sepia(${sep}%)`;
+    }
+
+    function buildTransformedCanvas() {
+      const swap = edRot === 90 || edRot === 270;
+      const c = document.createElement('canvas');
+      c.width = swap ? edImg.height : edImg.width;
+      c.height = swap ? edImg.width : edImg.height;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.filter = getEditorFilter();
+      ctx.translate(c.width / 2, c.height / 2);
+      const tiltDeg = parseFloat((document.getElementById('edTilt') || {}).value || 0);
+      ctx.rotate((edRot + tiltDeg) * Math.PI / 180);
+      ctx.scale(edFlipH, edFlipV);
+      ctx.drawImage(edImg, -edImg.width / 2, -edImg.height / 2);
+      return c;
+    }
+
+    function renderEditor() {
+      if (!edImg) return;
+      const canvas = document.getElementById('editorCanvas');
+      const full = buildTransformedCanvas();
+      const maxW = 680, maxH = 380;
+      const scale = Math.min(1, maxW / full.width, maxH / full.height);
+      canvas.width = Math.round(full.width * scale);
+      canvas.height = Math.round(full.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(full, 0, 0, canvas.width, canvas.height);
+
+      if (edCrop && edCrop.w > 6 && edCrop.h > 6) {
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fillRect(0, 0, canvas.width, edCrop.y);
+        ctx.fillRect(0, edCrop.y + edCrop.h, canvas.width, canvas.height - (edCrop.y + edCrop.h));
+        ctx.fillRect(0, edCrop.y, edCrop.x, edCrop.h);
+        ctx.fillRect(edCrop.x + edCrop.w, edCrop.y, canvas.width - (edCrop.x + edCrop.w), edCrop.h);
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(edCrop.x, edCrop.y, edCrop.w, edCrop.h);
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.moveTo(edCrop.x + (edCrop.w * i) / 3, edCrop.y);
+          ctx.lineTo(edCrop.x + (edCrop.w * i) / 3, edCrop.y + edCrop.h);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(edCrop.x, edCrop.y + (edCrop.h * i) / 3);
+          ctx.lineTo(edCrop.x + edCrop.w, edCrop.y + (edCrop.h * i) / 3);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function getCanvasPoint(e, canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: Math.max(0, Math.min(canvas.width, (clientX - rect.left) * (canvas.width / rect.width))),
+        y: Math.max(0, Math.min(canvas.height, (clientY - rect.top) * (canvas.height / rect.height)))
+      };
+    }
+
+    const edCanvas = document.getElementById('editorCanvas');
+    const startDrag = e => {
+      if (!edImg) return;
+      isDragging = true;
+      dragStart = getCanvasPoint(e, edCanvas);
+      edCrop = { x: dragStart.x, y: dragStart.y, w: 0, h: 0 };
+    };
+    const moveDrag = e => {
+      if (!isDragging || !dragStart) return;
+      e.preventDefault();
+      const pt = getCanvasPoint(e, edCanvas);
+      edCrop = {
+        x: Math.min(dragStart.x, pt.x),
+        y: Math.min(dragStart.y, pt.y),
+        w: Math.abs(pt.x - dragStart.x),
+        h: Math.abs(pt.y - dragStart.y)
+      };
+      renderEditor();
+    };
+    const endDrag = () => { isDragging = false; };
+    edCanvas.addEventListener('mousedown', startDrag);
+    window.addEventListener('mousemove', moveDrag);
+    window.addEventListener('mouseup', endDrag);
+    edCanvas.addEventListener('touchstart', startDrag, { passive: false });
+    edCanvas.addEventListener('touchmove', moveDrag, { passive: false });
+    window.addEventListener('touchend', endDrag);
+
+    function applyEditor() {
+      if (!edImg || !edTarget) return;
+      const full = buildTransformedCanvas();
+      let outCanvas = full;
+      if (edCrop && edCrop.w > 10 && edCrop.h > 10) {
+        const scaleX = full.width / edCanvas.width;
+        const scaleY = full.height / edCanvas.height;
+        const sx = Math.round(edCrop.x * scaleX);
+        const sy = Math.round(edCrop.y * scaleY);
+        const sw = Math.max(10, Math.round(edCrop.w * scaleX));
+        const sh = Math.max(10, Math.round(edCrop.h * scaleY));
+        outCanvas = document.createElement('canvas');
+        outCanvas.width = sw; outCanvas.height = sh;
+        outCanvas.getContext('2d').drawImage(full, sx, sy, sw, sh, 0, 0, sw, sh);
+      }
+      editedCanvases[edTarget] = outCanvas;
+      const badgeMap = { photo: 'photoEditStatus', sign: 'signEditStatus', pvcFront: 'pvcFrontEditStatus', pvcBack: 'pvcBackEditStatus' };
+      const b = document.getElementById(badgeMap[edTarget]);
+      if (b) { b.textContent = '✅ Edited'; b.className = 'badge ok'; }
+      closeEditor();
+      if (edTarget === 'photo') schedulePhotoPreview();
+      else if (edTarget === 'sign') scheduleSignPreview();
+      else if (edTarget === 'pvcFront' || edTarget === 'pvcBack') schedulePvcPreview();
+    }
+
+    async function getSourceCanvas(slot, inputId) {
+      if (editedCanvases[slot]) return editedCanvases[slot];
+      const inp = document.getElementById(inputId);
+      if (!inp || !inp.files || !inp.files[0]) return null;
+      const img = await loadImage(inp.files[0]);
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0);
+      return c;
+    }
+
     async function processPhoto() {
-      const input = document.getElementById('photoInput');
-      if (!input.files || !input.files[0]) { alert('Pehle koi photo select karein.'); return; }
+      const srcCanvas = await getSourceCanvas('photo', 'photoInput');
+      if (!srcCanvas) { alert('Pehle koi photo select karein.'); return; }
       try {
         const w = Math.max(50, parseInt(document.getElementById('photoW').value, 10) || 275);
         const h = Math.max(50, parseInt(document.getElementById('photoH').value, 10) || 354);
         const minKB = Math.max(2, parseFloat(document.getElementById('photoMinKB').value) || 20);
         const maxKB = Math.max(minKB + 1, parseFloat(document.getElementById('photoMaxKB').value) || 48);
-        const bright = document.getElementById('photoBright').value;
-        const cont = document.getElementById('photoCont').value;
         const addDop = document.getElementById('photoDopCheck').checked;
-
-        const rawImg = await loadImage(input.files[0]);
-        const srcCanvas = getRotatedCanvas(rawImg, photoRot, `brightness(${bright}%) contrast(${cont}%)`);
 
         const canvas = document.createElement('canvas');
         canvas.width = w; canvas.height = h;
@@ -821,7 +1082,7 @@
         let sx = 0, sy = 0, sw = srcCanvas.width, sh = srcCanvas.height;
         if (srcRatio > dstRatio) { sw = srcCanvas.height * dstRatio; sx = (srcCanvas.width - sw) / 2; }
         else { sh = srcCanvas.width / dstRatio; sy = (srcCanvas.height - sh) / 2; }
-        ctx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, w, imgAreaH);
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, w, imgAreaH);
 
         if (addDop) {
           ctx.fillStyle = '#ffffff'; ctx.fillRect(0, imgAreaH, w, stripH);
@@ -842,141 +1103,197 @@
           }
         }
 
+        if (document.getElementById('photoBorderCheck') && document.getElementById('photoBorderCheck').checked) {
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = Math.max(2, Math.round(w / 140));
+          ctx.strokeRect(0, 0, w, h);
+        }
         photoResultBlob = await compressCanvasToRange(canvas, minKB, maxKB);
         const kb = (photoResultBlob.size / 1024).toFixed(1);
-        const url = URL.createObjectURL(photoResultBlob);
-        document.getElementById('photoPreviewBox').innerHTML = `<img src="${url}" alt="Resized Photo" />`;
-        const inRange = parseFloat(kb) >= minKB && parseFloat(kb) <= maxKB;
-        document.getElementById('photoStats').innerHTML = `<span class="badge">${w} × ${h} px</span><span class="badge ${inRange ? 'ok' : 'warn'}">${kb} KB</span><span class="badge">JPG</span>`;
+        const _pu = URL.createObjectURL(photoResultBlob); const _pb = document.getElementById('photoPreviewBox'); let _pi = _pb.querySelector('img'); if (!_pi) { _pb.innerHTML = ''; _pi = document.createElement('img'); _pi.alt = 'Resized Photo'; _pb.appendChild(_pi); } _pi.src = _pu;
+        document.getElementById('photoStats').innerHTML = `<span class="badge">${w} × ${h} px</span><span class="badge ok">${kb} KB</span><span class="badge">JPG</span>`;
         document.getElementById('photoDownloadBtn').style.display = 'inline-flex';
-      } catch (err) {
-        alert('Photo error: ' + err.message);
+        const sb = document.getElementById('photoSheetBtn'); if (sb) sb.style.display = 'inline-flex';
+      } catch (err) { alert('Photo error: ' + err.message); }
+    }
+
+
+    async function downloadPassportSheet() {
+      if (!photoResultBlob) { alert('Pehle photo resize karein.'); return; }
+      if (!window.jspdf || !window.jspdf.jsPDF) { alert('PDF library load nahi hui (internet check karein).'); return; }
+      const img = await loadImage(photoResultBlob);
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      c.getContext('2d').drawImage(img, 0, 0);
+      const dataUrl = c.toDataURL('image/jpeg', 0.95);
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pw = 35, ph = 45, gap = 8, startX = 24, startY = 20;
+      for (let r = 0; r < 2; r++) {
+        for (let col = 0; col < 3; col++) {
+          const x = startX + col * (pw + gap);
+          const y = startY + r * (ph + gap);
+          doc.addImage(dataUrl, 'JPEG', x, y, pw, ph);
+          doc.setDrawColor(140); doc.setLineDashPattern([2, 2], 0);
+          doc.rect(x - 0.5, y - 0.5, pw + 1, ph + 1);
+        }
       }
+      await downloadBlob(doc.output('blob'), 'FormSnap-6-Passport-Photos-A4.pdf');
     }
 
     async function processSignature() {
-      const input = document.getElementById('signInput');
-      if (!input.files || !input.files[0]) { alert('Pehle signature photo select karein.'); return; }
+      const srcCanvas = await getSourceCanvas('sign', 'signInput');
+      if (!srcCanvas) { alert('Pehle signature photo select karein.'); return; }
       try {
         const w = Math.max(40, parseInt(document.getElementById('signW').value, 10) || 140);
         const h = Math.max(20, parseInt(document.getElementById('signH').value, 10) || 60);
         const minKB = Math.max(2, parseFloat(document.getElementById('signMinKB').value) || 10);
         const maxKB = Math.max(minKB + 1, parseFloat(document.getElementById('signMaxKB').value) || 19);
         const cleanBg = document.getElementById('signCleanCheck').checked;
-        const sens = parseFloat(document.getElementById('signSens').value) || 18;
-        const darkMul = parseFloat(document.getElementById('signDark').value) || 1.8;
+        const autoTrim = document.getElementById('signAutoTrim') ? document.getElementById('signAutoTrim').checked : true;
+        const inkMode = document.getElementById('signInkColor') ? document.getElementById('signInkColor').value : 'black';
+        const sens = parseFloat(document.getElementById('signSens').value) || 16;
+        const darkMul = parseFloat(document.getElementById('signDark').value) || 2.2;
 
-        const rawImg = await loadImage(input.files[0]);
-        const srcCanvas = getRotatedCanvas(rawImg, signRot, null);
+        // Work at high resolution first for razor-sharp strokes
+        const maxWork = 900;
+        const ws = Math.min(1, maxWork / Math.max(srcCanvas.width, srcCanvas.height));
+        const ww = Math.max(40, Math.round(srcCanvas.width * ws));
+        const wh = Math.max(20, Math.round(srcCanvas.height * ws));
+        const work = document.createElement('canvas');
+        work.width = ww; work.height = wh;
+        const wctx = work.getContext('2d');
+        wctx.fillStyle = '#ffffff'; wctx.fillRect(0, 0, ww, wh);
+        wctx.imageSmoothingEnabled = true; wctx.imageSmoothingQuality = 'high';
+        wctx.drawImage(srcCanvas, 0, 0, ww, wh);
+
+        let minX = ww, minY = wh, maxX = 0, maxY = 0, foundInk = false;
+
+        if (cleanBg) {
+          const imgData = wctx.getImageData(0, 0, ww, wh);
+          const d = imgData.data;
+          const gray = new Float32Array(ww * wh);
+          // Integral image for O(1) fast local adaptive background estimation
+          const integral = new Float64Array((ww + 1) * (wh + 1));
+          const stride = ww + 1;
+          for (let y = 0; y < wh; y++) {
+            let rowSum = 0;
+            for (let x = 0; x < ww; x++) {
+              const p = y * ww + x;
+              const idx = p * 4;
+              const lum = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+              gray[p] = lum;
+              rowSum += lum;
+              integral[(y + 1) * stride + (x + 1)] = integral[y * stride + (x + 1)] + rowSum;
+            }
+          }
+          const rad = Math.max(10, Math.round(Math.min(ww, wh) * 0.08));
+          for (let y = 0; y < wh; y++) {
+            const y0 = Math.max(0, y - rad), y1 = Math.min(wh - 1, y + rad);
+            for (let x = 0; x < ww; x++) {
+              const x0 = Math.max(0, x - rad), x1 = Math.min(ww - 1, x + rad);
+              const cnt = (x1 - x0 + 1) * (y1 - y0 + 1);
+              const sum = integral[(y1 + 1) * stride + (x1 + 1)]
+                        - integral[y0 * stride + (x1 + 1)]
+                        - integral[(y1 + 1) * stride + x0]
+                        + integral[y0 * stride + x0];
+              const localBg = sum / cnt;
+              const p = y * ww + x, idx = p * 4;
+              const diff = localBg - gray[p];
+              if (diff < sens) {
+                d[idx] = d[idx + 1] = d[idx + 2] = 255;
+              } else {
+                const strength = Math.min(1, (diff - sens * 0.4) / 48 * (darkMul / 1.8));
+                const v = Math.round(255 * (1 - strength));
+                if (inkMode === 'black') {
+                  d[idx] = d[idx + 1] = d[idx + 2] = v;
+                } else if (inkMode === 'blue') {
+                  d[idx] = Math.round(v * 0.55);
+                  d[idx + 1] = Math.round(v * 0.65);
+                  d[idx + 2] = Math.round(Math.min(255, v * 0.8 + 75 * strength));
+                } else {
+                  d[idx] = Math.round(d[idx] * (1 - strength * 0.85));
+                  d[idx + 1] = Math.round(d[idx + 1] * (1 - strength * 0.85));
+                  d[idx + 2] = Math.round(d[idx + 2] * (1 - strength * 0.8));
+                }
+                if (strength > 0.25) {
+                  foundInk = true;
+                  if (x < minX) minX = x; if (x > maxX) maxX = x;
+                  if (y < minY) minY = y; if (y > maxY) maxY = y;
+                }
+              }
+            }
+          }
+          wctx.putImageData(imgData, 0, 0);
+        }
+
+        // Auto-trim excess blank white margins
+        let sx = 0, sy = 0, sw = ww, sh = wh;
+        if (autoTrim && foundInk && maxX > minX + 10 && maxY > minY + 5) {
+          const pad = Math.round(Math.min(ww, wh) * 0.04);
+          sx = Math.max(0, minX - pad);
+          sy = Math.max(0, minY - pad);
+          sw = Math.min(ww - sx, (maxX - minX) + pad * 2);
+          sh = Math.min(wh - sy, (maxY - minY) + pad * 2);
+        }
+
         const canvas = document.createElement('canvas');
         canvas.width = w; canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
-
-        const scale = Math.min((w - 6) / srcCanvas.width, (h - 6) / srcCanvas.height);
-        const dw = srcCanvas.width * scale, dh = srcCanvas.height * scale;
-        ctx.drawImage(srcCanvas, (w - dw) / 2, (h - dh) / 2, dw, dh);
-
-        if (cleanBg) {
-          const imgData = ctx.getImageData(0, 0, w, h);
-          const d = imgData.data;
-          const gray = new Float32Array(w * h);
-          let sum = 0;
-          for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-            gray[p] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-            sum += gray[p];
-          }
-          const avgLum = sum / (w * h);
-          const rad = 12;
-          for (let y = 0; y < h; y++) {
-            for (let x = 0; x < w; x++) {
-              let localSum = 0, cnt = 0;
-              for (let dy = -rad; dy <= rad; dy += 4) {
-                const ny = y + dy;
-                if (ny < 0 || ny >= h) continue;
-                for (let dx = -rad; dx <= rad; dx += 4) {
-                  const nx = x + dx;
-                  if (nx < 0 || nx >= w) continue;
-                  localSum += gray[ny * w + nx]; cnt++;
-                }
-              }
-              const bg = cnt ? localSum / cnt : avgLum;
-              const idx = (y * w + x) * 4;
-              const diff = bg - gray[y * w + x];
-              if (diff < sens) {
-                d[idx] = d[idx + 1] = d[idx + 2] = 255;
-              } else {
-                const ink = Math.max(0, 255 - diff * darkMul * 1.4);
-                d[idx] = d[idx + 1] = Math.round(ink);
-                d[idx + 2] = Math.round(Math.min(255, ink + 12));
-              }
-            }
-          }
-          ctx.putImageData(imgData, 0, 0);
-        }
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+        const padOut = Math.max(2, Math.round(Math.min(w, h) * 0.06));
+        const scale = Math.min((w - padOut * 2) / sw, (h - padOut * 2) / sh);
+        const dw = sw * scale, dh = sh * scale;
+        ctx.drawImage(work, sx, sy, sw, sh, (w - dw) / 2, (h - dh) / 2, dw, dh);
 
         signResultBlob = await compressCanvasToRange(canvas, minKB, maxKB);
         const kb = (signResultBlob.size / 1024).toFixed(1);
-        const url = URL.createObjectURL(signResultBlob);
-        document.getElementById('signPreviewBox').innerHTML = `<img src="${url}" alt="Resized Signature" />`;
+        const _su = URL.createObjectURL(signResultBlob);
+        const _sb = document.getElementById('signPreviewBox');
+        let _si = _sb.querySelector('img');
+        if (!_si) { _sb.innerHTML = ''; _si = document.createElement('img'); _si.alt = 'Resized Signature'; _sb.appendChild(_si); }
+        _si.src = _su;
         const inRange = parseFloat(kb) >= minKB && parseFloat(kb) <= maxKB;
         document.getElementById('signStats').innerHTML = `<span class="badge">${w} × ${h} px</span><span class="badge ${inRange ? 'ok' : 'warn'}">${kb} KB</span><span class="badge">JPG</span>`;
         document.getElementById('signDownloadBtn').style.display = 'inline-flex';
-      } catch (err) {
-        alert('Signature error: ' + err.message);
-      }
+      } catch (err) { alert('Signature error: ' + err.message); }
     }
 
     async function generatePvcPdf() {
       const status = document.getElementById('pvcStatus');
-      const frontFile = document.getElementById('pvcFront').files[0];
-      const backFile = document.getElementById('pvcBack').files[0];
-      if (!frontFile) { alert('Pehle ID card ka Front photo select karein.'); return; }
-      if (!window.jspdf || !window.jspdf.jsPDF) { status.textContent = 'PDF library load nahi hui (internet check karein).'; return; }
-      status.textContent = 'Generating printable A4 PDF...';
+      const frontCan = await getSourceCanvas('pvcFront', 'pvcFront');
+      const backCan = await getSourceCanvas('pvcBack', 'pvcBack');
+      if (!frontCan) { alert('Pehle ID card ka Front photo select karein.'); return; }
+      if (!window.jspdf || !window.jspdf.jsPDF) { status.textContent = 'PDF library load nahi hui.'; return; }
       try {
         const sets = parseInt(document.getElementById('pvcLayout').value, 10) || 1;
-        const frontRaw = await loadImage(frontFile);
-        const frontCan = getRotatedCanvas(frontRaw, pvcRot.front, null);
         const frontData = frontCan.toDataURL('image/jpeg', 0.92);
+        const backData = backCan ? backCan.toDataURL('image/jpeg', 0.92) : null;
 
-        let backCan = null, backData = null;
-        if (backFile) {
-          const backRaw = await loadImage(backFile);
-          backCan = getRotatedCanvas(backRaw, pvcRot.back, null);
-          backData = backCan.toDataURL('image/jpeg', 0.92);
-        }
-
-        const pv = document.createElement('canvas');
-        pv.width = 420; pv.height = 594;
-        const pctx = pv.getContext('2d');
-        pctx.fillStyle = '#ffffff'; pctx.fillRect(0, 0, pv.width, pv.height);
+        const pv = document.createElement('canvas'); pv.width = 420; pv.height = 594;
+        const pctx = pv.getContext('2d'); pctx.fillStyle = '#ffffff'; pctx.fillRect(0, 0, pv.width, pv.height);
 
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
         const cardW = 85.6, cardH = 54, gapX = 10, gapY = 12;
-        const startX = (210 - (cardW * 2 + gapX)) / 2;
-        const startY = 16;
+        const startX = (210 - (cardW * 2 + gapX)) / 2, startY = 16;
 
         for (let r = 0; r < sets; r++) {
           const y = startY + r * (cardH + gapY);
           doc.addImage(frontData, 'JPEG', startX, y, cardW, cardH);
-          doc.setDrawColor(160); doc.rect(startX, y, cardW, cardH);
+          doc.setDrawColor(120); doc.setLineDashPattern([2, 2], 0); doc.rect(startX, y, cardW, cardH);
           pctx.drawImage(frontCan, startX * 2, y * 2, cardW * 2, cardH * 2);
           pctx.strokeStyle = '#94a3b8'; pctx.strokeRect(startX * 2, y * 2, cardW * 2, cardH * 2);
           if (backData && backCan) {
             const x2 = startX + cardW + gapX;
-            doc.addImage(backData, 'JPEG', x2, y, cardW, cardH);
-            doc.rect(x2, y, cardW, cardH);
-            pctx.drawImage(backCan, x2 * 2, y * 2, cardW * 2, cardH * 2);
-            pctx.strokeRect(x2 * 2, y * 2, cardW * 2, cardH * 2);
+            doc.addImage(backData, 'JPEG', x2, y, cardW, cardH); doc.rect(x2, y, cardW, cardH);
+            pctx.drawImage(backCan, x2 * 2, y * 2, cardW * 2, cardH * 2); pctx.strokeRect(x2 * 2, y * 2, cardW * 2, cardH * 2);
           }
         }
-        const box = document.getElementById('pvcPreviewBox');
-        box.innerHTML = ''; box.appendChild(pv);
+        const box = document.getElementById('pvcPreviewBox'); box.innerHTML = ''; box.appendChild(pv);
         pvcResultBlob = doc.output('blob');
         document.getElementById('pvcDownloadBtn').style.display = 'inline-flex';
-        status.textContent = `✅ A4 PVC PDF Ready (${(pvcResultBlob.size / 1024).toFixed(1)} KB). Neeche Download button dabayein.`;
+        status.textContent = `✅ A4 PVC PDF Ready (${(pvcResultBlob.size / 1024).toFixed(1)} KB)`;
       } catch (err) { status.textContent = 'Error: ' + err.message; }
     }
 
@@ -991,72 +1308,49 @@
     async function previewGeneratedPdf() {
       const box = document.getElementById('pdfPreviewArea');
       if (!pdfResultBlob || !box) return;
-      box.style.display = 'flex';
-      box.innerHTML = '<span style="color:var(--muted); font-size:0.86rem;">Loading PDF preview...</span>';
+      box.style.display = 'flex'; box.innerHTML = '<span style="color:var(--muted); font-size:0.86rem;">Loading PDF preview...</span>';
       try {
         if (window.pdfjsLib) {
           window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
           const pdf = await window.pdfjsLib.getDocument({ data: await pdfResultBlob.arrayBuffer() }).promise;
           box.innerHTML = '';
-          const maxPages = Math.min(pdf.numPages, 5);
-          for (let i = 1; i <= maxPages; i++) {
-            const page = await pdf.getPage(i);
-            const vp = page.getViewport({ scale: 1.1 });
-            const c = document.createElement('canvas');
-            c.width = vp.width;
-            c.height = vp.height;
-            c.style.marginBottom = '8px';
+          for (let i = 1; i <= Math.min(pdf.numPages, 5); i++) {
+            const page = await pdf.getPage(i), vp = page.getViewport({ scale: 1.1 });
+            const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.style.marginBottom = '8px';
             await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
             box.appendChild(c);
           }
-          if (pdf.numPages > 5) {
-            const note = document.createElement('span');
-            note.style.cssText = 'font-size:0.78rem; color:var(--muted);';
-            note.textContent = `+ ${pdf.numPages - 5} more page(s) in PDF`;
-            box.appendChild(note);
-          }
         } else {
-          const url = URL.createObjectURL(pdfResultBlob);
-          box.innerHTML = `<iframe src="${url}" style="width:100%; height:380px; border:none; border-radius:8px; background:#fff;"></iframe>`;
+          box.innerHTML = `<iframe src="${URL.createObjectURL(pdfResultBlob)}" style="width:100%; height:380px; border:none; border-radius:8px; background:#fff;"></iframe>`;
         }
-      } catch (err) {
-        box.innerHTML = `<span style="color:var(--danger); font-size:0.84rem;">Preview error: ${err.message}</span>`;
-      }
+      } catch (err) { box.innerHTML = `<span style="color:var(--danger);">Preview error: ${err.message}</span>`; }
     }
 
     function switchPdfMode(mode, btn) {
       document.querySelectorAll('.pdf-pane').forEach(p => p.style.display = 'none');
-      const t = document.getElementById('pdf-' + mode);
-      if (t) t.style.display = 'block';
+      const t = document.getElementById('pdf-' + mode); if (t) t.style.display = 'block';
       document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
       document.getElementById('pdfStatus').textContent = '';
       document.getElementById('pdfDownloadWrap').style.display = 'none';
-      const pa = document.getElementById('pdfPreviewArea');
-      if (pa) { pa.style.display = 'none'; pa.innerHTML = ''; }
     }
 
     async function runImg2Pdf() {
       const files = document.getElementById('img2pdfInput').files;
       if (!files || !files.length) { alert('Kam se kam 1 image select karein.'); return; }
-      if (!window.jspdf || !window.jspdf.jsPDF) { document.getElementById('pdfStatus').textContent = 'PDF library load nahi hui.'; return; }
       try {
         const quality = parseFloat(document.getElementById('img2pdfQuality').value) || 0.75;
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
         for (let i = 0; i < files.length; i++) {
           if (i > 0) doc.addPage();
-          const img = await loadImage(files[i]);
-          const c = document.createElement('canvas');
+          const img = await loadImage(files[i]), c = document.createElement('canvas');
           const s = Math.min(1, 1600 / Math.max(img.width, img.height));
           c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+          const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
           ctx.drawImage(img, 0, 0, c.width, c.height);
-          const dataUrl = c.toDataURL('image/jpeg', quality);
           const ratio = Math.min(190 / c.width, 277 / c.height);
-          const pw = c.width * ratio, ph = c.height * ratio;
-          doc.addImage(dataUrl, 'JPEG', (210 - pw) / 2, (297 - ph) / 2, pw, ph);
+          doc.addImage(c.toDataURL('image/jpeg', quality), 'JPEG', (210 - c.width * ratio) / 2, (297 - c.height * ratio) / 2, c.width * ratio, c.height * ratio);
         }
         const blob = doc.output('blob');
         showPdfReady(blob, 'FormSnap-Images.pdf', `✅ PDF Ready (${(blob.size / 1024).toFixed(1)} KB)`);
@@ -1066,22 +1360,18 @@
     async function runCompressPdf() {
       const file = document.getElementById('compressPdfInput').files[0];
       if (!file) { alert('Pehle PDF select karein.'); return; }
-      if (!window.pdfjsLib || !window.jspdf) { document.getElementById('pdfStatus').textContent = 'PDF libraries load nahi hui.'; return; }
       try {
         window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         const level = document.getElementById('compressLevel').value;
         const scale = level === 'high' ? 1.0 : level === 'med' ? 1.35 : 1.75;
         const quality = level === 'high' ? 0.45 : level === 'med' ? 0.65 : 0.82;
         const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-        const { jsPDF } = window.jspdf;
-        let doc = null;
+        const { jsPDF } = window.jspdf; let doc = null;
         for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const vp = page.getViewport({ scale });
+          const page = await pdf.getPage(i), vp = page.getViewport({ scale });
           const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
           await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-          const orient = vp.width > vp.height ? 'l' : 'p';
-          const wMm = vp.width * 0.264583, hMm = vp.height * 0.264583;
+          const orient = vp.width > vp.height ? 'l' : 'p', wMm = vp.width * 0.264583, hMm = vp.height * 0.264583;
           if (!doc) doc = new jsPDF({ orientation: orient, unit: 'mm', format: [wMm, hMm] });
           else doc.addPage([wMm, hMm], orient);
           doc.addImage(c.toDataURL('image/jpeg', quality), 'JPEG', 0, 0, wMm, hMm);
@@ -1094,7 +1384,6 @@
     async function runMergePdf() {
       const files = document.getElementById('mergePdfInput').files;
       if (!files || files.length < 2) { alert('Kam se kam 2 PDF select karein.'); return; }
-      if (!window.PDFLib) { document.getElementById('pdfStatus').textContent = 'PDF library load nahi hui.'; return; }
       try {
         const merged = await window.PDFLib.PDFDocument.create();
         for (const f of files) {
@@ -1110,8 +1399,7 @@
     async function runSplitPdf() {
       const file = document.getElementById('splitPdfInput').files[0];
       const rangeStr = (document.getElementById('splitRange').value || '').trim();
-      if (!file || !rangeStr) { alert('PDF aur page numbers (e.g. 1-2, 4) daalein.'); return; }
-      if (!window.PDFLib) { document.getElementById('pdfStatus').textContent = 'PDF library load nahi hui.'; return; }
+      if (!file || !rangeStr) { alert('PDF aur page numbers daalein.'); return; }
       try {
         const src = await window.PDFLib.PDFDocument.load(await file.arrayBuffer());
         const total = src.getPageCount(), indices = [];
@@ -1120,15 +1408,10 @@
           if (p.includes('-')) {
             const [a, b] = p.split('-').map(n => parseInt(n, 10));
             if (a >= 1 && b >= a) for (let x = a; x <= Math.min(b, total); x++) indices.push(x - 1);
-          } else {
-            const n = parseInt(p, 10);
-            if (n >= 1 && n <= total) indices.push(n - 1);
-          }
+          } else { const n = parseInt(p, 10); if (n >= 1 && n <= total) indices.push(n - 1); }
         });
-        if (!indices.length) { document.getElementById('pdfStatus').textContent = `Valid pages (1-${total}) likhein.`; return; }
         const out = await window.PDFLib.PDFDocument.create();
-        const pages = await out.copyPages(src, indices);
-        pages.forEach(p => out.addPage(p));
+        const pages = await out.copyPages(src, indices); pages.forEach(p => out.addPage(p));
         const blob = new Blob([await out.save()], { type: 'application/pdf' });
         showPdfReady(blob, 'FormSnap-Extracted.pdf', `✅ Extracted ${indices.length} page(s) (${(blob.size / 1024).toFixed(1)} KB)`);
       } catch (err) { document.getElementById('pdfStatus').textContent = 'Error: ' + err.message; }
@@ -1136,32 +1419,27 @@
 
     function setCutoff(d) { document.getElementById('cutoffInput').value = d; }
     function calculateAge() {
-      const dobVal = document.getElementById('dobInput').value;
-      const cutVal = document.getElementById('cutoffInput').value;
+      const dobVal = document.getElementById('dobInput').value, cutVal = document.getElementById('cutoffInput').value;
       if (!dobVal || !cutVal) { alert('DOB aur Cut-Off dono select karein.'); return; }
       const dob = new Date(dobVal + 'T00:00:00'), cut = new Date(cutVal + 'T00:00:00');
-      if (cut < dob) { alert('Cut-Off date DOB ke baad honi chahiye.'); return; }
       let y = cut.getFullYear() - dob.getFullYear(), m = cut.getMonth() - dob.getMonth(), d = cut.getDate() - dob.getDate();
       if (d < 0) { m--; d += new Date(cut.getFullYear(), cut.getMonth(), 0).getDate(); }
       if (m < 0) { y--; m += 12; }
-      const totalDays = Math.floor((cut - dob) / 86400000);
-      const minA = parseFloat(document.getElementById('minAge').value), maxA = parseFloat(document.getElementById('maxAge').value);
-      let elig = '';
-      if (!isNaN(minA) || !isNaN(maxA)) {
-        if (!isNaN(minA) && y < minA) elig = `<span class="badge err">❌ Under Age (Min ${minA})</span>`;
-        else if (!isNaN(maxA) && (y > maxA || (y === maxA && (m > 0 || d > 0)))) elig = `<span class="badge err">❌ Over Age (Max ${maxA})</span>`;
-        else elig = `<span class="badge ok">✅ Eligible</span>`;
-      }
-      document.getElementById('ageResultBox').innerHTML = `<div class="age-big">${y} Years, ${m} Months, ${d} Days</div><div class="stat-row"><span class="badge">Total Days: ${totalDays.toLocaleString()}</span>${elig}</div>`;
+      document.getElementById('ageResultBox').innerHTML = `<div class="age-big">${y} Years, ${m} Months, ${d} Days</div>`;
     }
 
-    function bindFileLabel(inputId, labelId, multi) {
-      const el = document.getElementById(inputId);
-      if (!el) return;
+    function bindFileLabel(inputId, labelId, multi, slot) {
+      const el = document.getElementById(inputId); if (!el) return;
       el.addEventListener('change', () => {
         const lbl = document.getElementById(labelId);
         if (!lbl || !el.files || !el.files.length) return;
         lbl.textContent = multi && el.files.length > 1 ? `✅ ${el.files.length} files selected` : `✅ ${el.files[0].name}`;
+        if (slot) {
+          editedCanvases[slot] = null;
+          const bMap = { photo: 'photoEditStatus', sign: 'signEditStatus', pvcFront: 'pvcFrontEditStatus', pvcBack: 'pvcBackEditStatus' };
+          const b = document.getElementById(bMap[slot]);
+          if (b) { b.textContent = 'Original'; b.className = 'badge'; }
+        }
       });
     }
 
@@ -1170,8 +1448,27 @@
       try { if (localStorage.getItem('formsnap_light') === '1') toggleColorMode(); } catch (_) {}
       const cutoffEl = document.getElementById('cutoffInput');
       if (cutoffEl) cutoffEl.value = new Date().toISOString().slice(0, 10);
-      ['photoInput:photoFileLabel:0','signInput:signFileLabel:0','pvcFront:pvcFrontLabel:0','pvcBack:pvcBackLabel:0','img2pdfInput:img2pdfLabel:1','compressPdfInput:compressPdfLabel:0','mergePdfInput:mergePdfLabel:1','splitPdfInput:splitPdfLabel:0'].forEach(s => {
-        const [a,b,c] = s.split(':'); bindFileLabel(a, b, c === '1');
+      bindFileLabel('photoInput', 'photoFileLabel', false, 'photo');
+      bindFileLabel('signInput', 'signFileLabel', false, 'sign');
+      bindFileLabel('pvcFront', 'pvcFrontLabel', false, 'pvcFront');
+      bindFileLabel('pvcBack', 'pvcBackLabel', false, 'pvcBack');
+      bindFileLabel('img2pdfInput', 'img2pdfLabel', true);
+      bindFileLabel('compressPdfInput', 'compressPdfLabel', false);
+      bindFileLabel('mergePdfInput', 'mergePdfLabel', true);
+      bindFileLabel('splitPdfInput', 'splitPdfLabel', false);
+
+      // Live auto-preview bindings (Smooth Debounced)
+      ['photoInput','photoW','photoH','photoMinKB','photoMaxKB','dopName','dopDate'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.addEventListener('input', schedulePhotoPreview); el.addEventListener('change', schedulePhotoPreview); }
+      });
+      ['signInput','signW','signH','signMinKB','signMaxKB','signCleanCheck','signAutoTrim','signInkColor'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.addEventListener('input', scheduleSignPreview); el.addEventListener('change', scheduleSignPreview); }
+      });
+      ['pvcFront','pvcBack','pvcLayout'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.addEventListener('change', schedulePvcPreview); }
       });
     });
   </script>
