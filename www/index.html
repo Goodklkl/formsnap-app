@@ -265,6 +265,8 @@
       <span id="platformBadge" class="platform-badge">Website</span>
     </div>
     <div class="header-actions">
+      <a class="btn btn-sm web-only" href="https://github.com/Goodklkl/formsnap-app/releases/latest/download/FormSnap-Android.apk" target="_blank" rel="noopener">📱 Android APK</a>
+      <a class="btn btn-sm web-only" href="https://github.com/Goodklkl/formsnap-app/releases/latest/download/FormSnap-Windows.exe" target="_blank" rel="noopener">💻 Windows EXE</a>
       <button type="button" class="btn btn-sm" onclick="switchTab('tab-guide')">📘 Guide</button>
       <button type="button" class="btn btn-sm" id="colorToggleBtn" onclick="toggleColorMode()">☀️ Light</button>
     </div>
@@ -275,7 +277,20 @@
       <h1>Free Indian Exam &amp; Cyber Cafe Utility</h1>
       <p>100% Client-Side &amp; Private — Crop, Rotate, Flip, Enhance, Resize &amp; PDF Tools bina server upload ke.</p>
     </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a class="btn btn-primary btn-sm" href="https://github.com/Goodklkl/formsnap-app/releases/latest/download/FormSnap-Android.apk" target="_blank" rel="noopener">⬇ Download Android APK</a>
+      <a class="btn btn-sm" href="https://github.com/Goodklkl/formsnap-app/releases/latest/download/FormSnap-Windows.exe" target="_blank" rel="noopener">⬇ Windows EXE</a>
+    </div>
   </section>
+
+  <!-- AUTO UPDATE BANNER (APK & WINDOWS) -->
+  <div id="updateBanner" style="display:none; max-width:1120px; margin:12px auto 0; padding:12px 16px; border-radius:12px; background:rgba(16,185,129,0.16); border:1px solid #10b981; color:var(--text); align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+    <div>
+      <strong style="color:#10b981;">🎉 Naya Update Available hai!</strong>
+      <div id="updateBannerText" style="font-size:0.82rem; color:var(--muted);">FormSnap ka latest version download karein.</div>
+    </div>
+    <a id="updateDownloadLink" class="btn btn-primary btn-sm" href="https://github.com/Goodklkl/formsnap-app/releases/latest" target="_blank" rel="noopener">⬇ Update Now</a>
+  </div>
 
   <div class="shell">
     <aside class="win-sidebar win-only">
@@ -507,9 +522,10 @@
           <h2>📄 All-in-One Offline PDF Tools</h2>
           <div class="sub-tabs">
             <button type="button" class="sub-tab active" onclick="switchPdfMode('img2pdf', this)">🖼️ Images → PDF</button>
+            <button type="button" class="sub-tab" onclick="switchPdfMode('organize', this)">🛠️ Edit / Organize PDF</button>
             <button type="button" class="sub-tab" onclick="switchPdfMode('compress', this)">🗜️ Compress PDF</button>
             <button type="button" class="sub-tab" onclick="switchPdfMode('merge', this)">🔗 Merge PDFs</button>
-            <button type="button" class="sub-tab" onclick="switchPdfMode('split', this)">✂️ Split / Extract Pages</button>
+            <button type="button" class="sub-tab" onclick="switchPdfMode('split', this)">✂️ Split / Extract</button>
           </div>
 
           <div id="pdf-img2pdf" class="pdf-pane">
@@ -518,15 +534,44 @@
               <div class="dz-title">📸 Multiple Marksheet / Photos Select Karein</div>
               <div class="dz-sub" id="img2pdfLabel">1 ya zyada images select karein</div>
             </label>
-            <div class="field">
-              <label>Compression Quality</label>
-              <select id="img2pdfQuality">
-                <option value="0.55">Exam Form Compact (Small Size)</option>
-                <option value="0.75" selected>Balanced Quality (Recommended)</option>
-                <option value="0.92">High Print Quality</option>
-              </select>
+            <div id="img2pdfThumbs" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;"></div>
+            <div class="row-2">
+              <div class="field">
+                <label>Compression Quality</label>
+                <select id="img2pdfQuality">
+                  <option value="0.55">Exam Form Compact (Small Size)</option>
+                  <option value="0.75" selected>Balanced Quality (Recommended)</option>
+                  <option value="0.92">High Print Quality</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Page Size</label>
+                <select id="img2pdfSize">
+                  <option value="a4" selected>A4 Standard</option>
+                  <option value="fit">Auto Fit Image</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field"><label>Watermark Text (Optional)</label><input type="text" id="pdfWatermark" placeholder="e.g. FormSnap / Name" /></div>
+              <label class="check-row" style="margin-top:20px;"><input type="checkbox" id="pdfPageNums" /> Add Page Numbers (1/N)</label>
             </div>
             <button type="button" class="btn btn-primary btn-full" onclick="runImg2Pdf()">📄 Convert Images to PDF</button>
+          </div>
+
+
+          <div id="pdf-organize" class="pdf-pane" style="display:none;">
+            <label class="dropzone" for="orgPdfInput">
+              <input type="file" id="orgPdfInput" accept="application/pdf" />
+              <div class="dz-title">🛠️ Edit karne ke liye PDF Select Karein</div>
+              <div class="dz-sub" id="orgPdfLabel">Pages ko Rotate, Reorder (⇄), ya Delete (✕) karein</div>
+            </label>
+            <div id="orgThumbs" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:10px; margin-bottom:12px;"></div>
+            <div class="row-2" style="margin-bottom:10px;">
+              <div class="field" style="margin:0;"><label>Watermark Text (Optional)</label><input type="text" id="orgWatermark" placeholder="e.g. COPY / Name" /></div>
+              <label class="check-row" style="margin-top:20px;"><input type="checkbox" id="orgPageNums" /> Add Page Numbers</label>
+            </div>
+            <button type="button" class="btn btn-primary btn-full" onclick="saveOrganizedPdf()">💾 Save Edited PDF</button>
           </div>
 
           <div id="pdf-compress" class="pdf-pane" style="display:none;">
@@ -1335,25 +1380,171 @@
       document.getElementById('pdfDownloadWrap').style.display = 'none';
     }
 
+
+    /* ======== ADVANCE PDF STUDIO (IMG REORDER + PAGE ORGANIZER) ======== */
+    let pdfImgItems = []; // [{canvas, name}]
+    let orgPdfDoc = null, orgPages = []; // [{pageIndex, rot, thumbUrl}]
+
+    async function loadImg2PdfThumbs(files) {
+      const wrap = document.getElementById('img2pdfThumbs');
+      if (!wrap) return;
+      pdfImgItems = [];
+      for (const f of files) {
+        const img = await loadImage(f);
+        const c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
+        c.getContext('2d').drawImage(img, 0, 0);
+        pdfImgItems.push({ canvas: c, name: f.name });
+      }
+      renderImg2PdfThumbs();
+    }
+
+    function renderImg2PdfThumbs() {
+      const wrap = document.getElementById('img2pdfThumbs');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      pdfImgItems.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:6px; width:108px; text-align:center;';
+        const url = item.canvas.toDataURL('image/jpeg', 0.5);
+        card.innerHTML = `
+          <img src="${url}" style="width:100%; height:76px; object-fit:cover; border-radius:6px; background:#fff;" />
+          <div style="font-size:0.68rem; color:var(--muted); margin:3px 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">#${idx + 1} ${item.name}</div>
+          <div style="display:flex; gap:3px; justify-content:center;">
+            <button type="button" class="btn btn-sm" style="padding:2px 5px; font-size:0.7rem;" onclick="rotPdfImg(${idx})">↻</button>
+            <button type="button" class="btn btn-sm" style="padding:2px 5px; font-size:0.7rem;" onclick="movePdfImg(${idx},-1)">◀</button>
+            <button type="button" class="btn btn-sm" style="padding:2px 5px; font-size:0.7rem;" onclick="movePdfImg(${idx},1)">▶</button>
+            <button type="button" class="btn btn-sm" style="padding:2px 5px; font-size:0.7rem; color:var(--danger);" onclick="delPdfImg(${idx})">✕</button>
+          </div>`;
+        wrap.appendChild(card);
+      });
+    }
+    function rotPdfImg(i) {
+      const src = pdfImgItems[i].canvas;
+      const c = document.createElement('canvas'); c.width = src.height; c.height = src.width;
+      const ctx = c.getContext('2d'); ctx.translate(c.width / 2, c.height / 2); ctx.rotate(Math.PI / 2); ctx.drawImage(src, -src.width / 2, -src.height / 2);
+      pdfImgItems[i].canvas = c; renderImg2PdfThumbs();
+    }
+    function movePdfImg(i, dir) {
+      const ni = i + dir; if (ni < 0 || ni >= pdfImgItems.length) return;
+      [pdfImgItems[i], pdfImgItems[ni]] = [pdfImgItems[ni], pdfImgItems[i]]; renderImg2PdfThumbs();
+    }
+    function delPdfImg(i) { pdfImgItems.splice(i, 1); renderImg2PdfThumbs(); }
+
+    async function loadOrganizePdf(file) {
+      const status = document.getElementById('pdfStatus');
+      if (!window.pdfjsLib || !window.PDFLib) { status.textContent = 'PDF libraries load nahi hui.'; return; }
+      status.textContent = 'Loading PDF pages...';
+      try {
+        const bytes = await file.arrayBuffer();
+        orgPdfDoc = await window.PDFLib.PDFDocument.load(bytes);
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const pdf = await window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+        orgPages = [];
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i), vp = page.getViewport({ scale: 0.4 });
+          const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+          await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+          orgPages.push({ pageIndex: i - 1, rot: 0, thumb: c.toDataURL('image/jpeg', 0.7) });
+        }
+        renderOrgThumbs();
+        status.textContent = `✅ ${orgPages.length} pages loaded. Rotate, Reorder ya Delete karke Save dabayein.`;
+      } catch (err) { status.textContent = 'Error: ' + err.message; }
+    }
+
+    function renderOrgThumbs() {
+      const wrap = document.getElementById('orgThumbs');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      orgPages.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:6px; text-align:center;';
+        card.innerHTML = `
+          <div style="overflow:hidden; border-radius:6px; background:#fff; height:110px; display:flex; align-items:center; justify-content:center;">
+            <img src="${p.thumb}" style="max-width:100%; max-height:100%; transform:rotate(${p.rot}deg); transition:transform 0.2s;" />
+          </div>
+          <div style="font-size:0.72rem; color:var(--muted); margin:4px 0;">Page ${idx + 1} (${p.rot}°)</div>
+          <div style="display:flex; gap:3px; justify-content:center;">
+            <button type="button" class="btn btn-sm" style="padding:2px 5px; font-size:0.7rem;" onclick="orgPages[${idx}].rot=(orgPages[${idx}].rot+90)%360; renderOrgThumbs();">↻</button>
+            <button type="button" class="btn btn-sm" style="padding:2px 5px; font-size:0.7rem;" onclick="moveOrgPage(${idx},-1)">◀</button>
+            <button type="button" class="btn btn-sm" style="padding:2px 5px; font-size:0.7rem;" onclick="moveOrgPage(${idx},1)">▶</button>
+            <button type="button" class="btn btn-sm" style="padding:2px 5px; font-size:0.7rem; color:var(--danger);" onclick="orgPages.splice(${idx},1); renderOrgThumbs();">✕</button>
+          </div>`;
+        wrap.appendChild(card);
+      });
+    }
+    function moveOrgPage(i, dir) {
+      const ni = i + dir; if (ni < 0 || ni >= orgPages.length) return;
+      [orgPages[i], orgPages[ni]] = [orgPages[ni], orgPages[i]]; renderOrgThumbs();
+    }
+
+    async function saveOrganizedPdf() {
+      if (!orgPdfDoc || !orgPages.length) { alert('Pehle PDF select karein.'); return; }
+      try {
+        const out = await window.PDFLib.PDFDocument.create();
+        const wm = (document.getElementById('orgWatermark').value || '').trim();
+        const addNums = document.getElementById('orgPageNums').checked;
+        const font = (wm || addNums) ? await out.embedFont(window.PDFLib.StandardFonts.Helvetica) : null;
+        for (let i = 0; i < orgPages.length; i++) {
+          const item = orgPages[i];
+          const [copied] = await out.copyPages(orgPdfDoc, [item.pageIndex]);
+          if (item.rot) copied.setRotation(window.PDFLib.degrees((copied.getRotation().angle + item.rot) % 360));
+          const { width, height } = copied.getSize();
+          if (wm && font) {
+            copied.drawText(wm, { x: width / 4, y: height / 2, size: 32, font, color: window.PDFLib.rgb(0.6, 0.6, 0.6), opacity: 0.3, rotate: window.PDFLib.degrees(35) });
+          }
+          if (addNums && font) {
+            copied.drawText(`${i + 1} / ${orgPages.length}`, { x: width / 2 - 14, y: 16, size: 10, font, color: window.PDFLib.rgb(0.25, 0.25, 0.25) });
+          }
+          out.addPage(copied);
+        }
+        const blob = new Blob([await out.save()], { type: 'application/pdf' });
+        showPdfReady(blob, 'FormSnap-Edited.pdf', `✅ Edited PDF Ready (${orgPages.length} pages, ${(blob.size / 1024).toFixed(1)} KB)`);
+      } catch (err) { document.getElementById('pdfStatus').textContent = 'Error: ' + err.message; }
+    }
+
     async function runImg2Pdf() {
-      const files = document.getElementById('img2pdfInput').files;
-      if (!files || !files.length) { alert('Kam se kam 1 image select karein.'); return; }
+      if (!pdfImgItems.length) {
+        const files = document.getElementById('img2pdfInput').files;
+        if (!files || !files.length) { alert('Kam se kam 1 image select karein.'); return; }
+        await loadImg2PdfThumbs(files);
+      }
       try {
         const quality = parseFloat(document.getElementById('img2pdfQuality').value) || 0.75;
+        const pageMode = (document.getElementById('img2pdfSize') || {}).value || 'a4';
+        const wm = ((document.getElementById('pdfWatermark') || {}).value || '').trim();
+        const addNums = (document.getElementById('pdfPageNums') || {}).checked;
         const { jsPDF } = window.jspdf;
-        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-        for (let i = 0; i < files.length; i++) {
-          if (i > 0) doc.addPage();
-          const img = await loadImage(files[i]), c = document.createElement('canvas');
-          const s = Math.min(1, 1600 / Math.max(img.width, img.height));
-          c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        let doc = null;
+        for (let i = 0; i < pdfImgItems.length; i++) {
+          const src = pdfImgItems[i].canvas;
+          const c = document.createElement('canvas');
+          const s = Math.min(1, 1600 / Math.max(src.width, src.height));
+          c.width = Math.round(src.width * s); c.height = Math.round(src.height * s);
           const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
-          ctx.drawImage(img, 0, 0, c.width, c.height);
-          const ratio = Math.min(190 / c.width, 277 / c.height);
-          doc.addImage(c.toDataURL('image/jpeg', quality), 'JPEG', (210 - c.width * ratio) / 2, (297 - c.height * ratio) / 2, c.width * ratio, c.height * ratio);
+          ctx.drawImage(src, 0, 0, c.width, c.height);
+          if (wm) {
+            ctx.save(); ctx.translate(c.width / 2, c.height / 2); ctx.rotate(-0.5);
+            ctx.fillStyle = 'rgba(100,100,100,0.22)'; ctx.font = `bold ${Math.round(c.width / 10)}px Arial`; ctx.textAlign = 'center';
+            ctx.fillText(wm, 0, 0); ctx.restore();
+          }
+          const imgUrl = c.toDataURL('image/jpeg', quality);
+          if (pageMode === 'fit') {
+            const wMm = c.width * 0.264583, hMm = c.height * 0.264583, orient = wMm > hMm ? 'l' : 'p';
+            if (!doc) doc = new jsPDF({ orientation: orient, unit: 'mm', format: [wMm, hMm] });
+            else doc.addPage([wMm, hMm], orient);
+            doc.addImage(imgUrl, 'JPEG', 0, 0, wMm, hMm);
+            if (addNums) { doc.setFontSize(9); doc.setTextColor(90); doc.text(`${i + 1} / ${pdfImgItems.length}`, wMm / 2, hMm - 5, { align: 'center' }); }
+          } else {
+            if (!doc) doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            else doc.addPage('a4', 'portrait');
+            const ratio = Math.min(190 / c.width, 277 / c.height);
+            doc.addImage(imgUrl, 'JPEG', (210 - c.width * ratio) / 2, (297 - c.height * ratio) / 2, c.width * ratio, c.height * ratio);
+            if (addNums) { doc.setFontSize(9); doc.setTextColor(90); doc.text(`${i + 1} / ${pdfImgItems.length}`, 105, 290, { align: 'center' }); }
+          }
         }
         const blob = doc.output('blob');
-        showPdfReady(blob, 'FormSnap-Images.pdf', `✅ PDF Ready (${(blob.size / 1024).toFixed(1)} KB)`);
+        showPdfReady(blob, 'FormSnap-Images.pdf', `✅ PDF Ready (${pdfImgItems.length} pages, ${(blob.size / 1024).toFixed(1)} KB)`);
       } catch (err) { document.getElementById('pdfStatus').textContent = 'Error: ' + err.message; }
     }
 
@@ -1443,8 +1634,45 @@
       });
     }
 
+
+    /* ======== AUTO UPDATE CHECKER (GITHUB RELEASES) ======== */
+    const APP_VERSION = '7.0';
+    async function checkForAppUpdate() {
+      try {
+        const res = await fetch('https://api.github.com/repos/Goodklkl/formsnap-app/releases/latest', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const latestTag = (data.tag_name || '').replace(/^v/i, '').trim();
+        if (!latestTag) return;
+        const parseV = s => s.split('.').map(n => parseInt(n, 10) || 0);
+        const cur = parseV(APP_VERSION), lat = parseV(latestTag);
+        let isNewer = false;
+        for (let i = 0; i < Math.max(cur.length, lat.length); i++) {
+          if ((lat[i] || 0) > (cur[i] || 0)) { isNewer = true; break; }
+          if ((lat[i] || 0) < (cur[i] || 0)) break;
+        }
+        if (isNewer) {
+          const banner = document.getElementById('updateBanner');
+          const txt = document.getElementById('updateBannerText');
+          const link = document.getElementById('updateDownloadLink');
+          if (banner && txt && link) {
+            txt.textContent = `Current: v${APP_VERSION} → Latest: v${latestTag}`;
+            if (currentPlatform === 'apk') {
+              link.href = 'https://github.com/Goodklkl/formsnap-app/releases/latest/download/FormSnap-Android.apk';
+            } else if (currentPlatform === 'win') {
+              link.href = 'https://github.com/Goodklkl/formsnap-app/releases/latest/download/FormSnap-Windows.exe';
+            } else {
+              link.href = data.html_url || 'https://github.com/Goodklkl/formsnap-app/releases/latest';
+            }
+            banner.style.display = 'flex';
+          }
+        }
+      } catch (_) {}
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       detectPlatform();
+      checkForAppUpdate();
       try { if (localStorage.getItem('formsnap_light') === '1') toggleColorMode(); } catch (_) {}
       const cutoffEl = document.getElementById('cutoffInput');
       if (cutoffEl) cutoffEl.value = new Date().toISOString().slice(0, 10);
@@ -1456,6 +1684,11 @@
       bindFileLabel('compressPdfInput', 'compressPdfLabel', false);
       bindFileLabel('mergePdfInput', 'mergePdfLabel', true);
       bindFileLabel('splitPdfInput', 'splitPdfLabel', false);
+      bindFileLabel('orgPdfInput', 'orgPdfLabel', false);
+      const _i2p = document.getElementById('img2pdfInput');
+      if (_i2p) _i2p.addEventListener('change', () => { if (_i2p.files && _i2p.files.length) loadImg2PdfThumbs(_i2p.files); });
+      const _org = document.getElementById('orgPdfInput');
+      if (_org) _org.addEventListener('change', () => { if (_org.files && _org.files[0]) loadOrganizePdf(_org.files[0]); });
 
       // Live auto-preview bindings (Smooth Debounced)
       ['photoInput','photoW','photoH','photoMinKB','photoMaxKB','dopName','dopDate'].forEach(id => {
