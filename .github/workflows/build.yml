@@ -30,6 +30,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Ensure web bundle is present
+        run: |
+          test -f www/index.html || (mkdir -p www && cp index.html www/index.html)
+
       - name: Generate App Icon & Splash Assets
         run: |
           sudo apt-get update
@@ -69,6 +73,10 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "ERROR: KEYSTORE_BASE64 secret is missing!"
+            exit 1
+          fi
           echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > release.jks
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS=$(ls -d "$SDK_DIR/build-tools"/* | sort -V | tail -n 1)
@@ -131,8 +139,8 @@ jobs:
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: FormSnap v1.0.0
+          tag_name: v12.0.0
+          name: FormSnap v12.0.0
           body: "Free client-side FormSnap app for Android (Signed Release APK) and Windows (Portable EXE)."
           make_latest: true
           files: |
