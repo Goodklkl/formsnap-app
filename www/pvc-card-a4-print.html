@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PVC Card A4 Print Maker (Aadhaar, PAN, Voter ID — CR80 Size) — FormSnap</title>
+  <meta name="description" content="Free offline PVC &amp; ID card A4 print layout maker. Set Aadhaar, PAN, Voter ID, or Driving License front and back in exact CR80 size (85.6x54mm) on A4 PDF with zero server upload." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://formsnap-app.yadavjkr38.workers.dev/pvc-card-a4-print.html" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PVC Card A4 Print Maker (CR80 Size) — FormSnap" />
+  <meta property="og:description" content="Create printable A4 PDF for Aadhaar, PAN, Voter ID front &amp; back in exact 85.6x54mm CR80 size — 100% offline and private." />
+  <meta property="og:url" content="https://formsnap-app.yadavjkr38.workers.dev/pvc-card-a4-print.html" />
+  <meta name="theme-color" content="#0f172a" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "FormSnap PVC Card A4 Print Maker",
+        "url": "https://formsnap-app.yadavjkr38.workers.dev/pvc-card-a4-print.html",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web, Android, Windows",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+        "description": "Free offline tool to arrange Aadhaar, PAN, Voter ID, and Smart Card front & back images in exact CR80 size (85.6x54mm) on an A4 sheet PDF for home or cyber cafe printing."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is the exact size of an Aadhaar or PAN PVC card?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Standard Indian ID cards (Aadhaar, PAN, Voter ID, Driving License) follow the CR80 standard size: 85.6 mm width x 54 mm height (3.37 x 2.13 inches)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How should I print the generated A4 PDF so the card size stays exact?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "In your printer settings, select Paper Size as A4 and Scale as 100% (Actual Size). Do not use 'Fit to Page', otherwise the card dimensions may shrink slightly."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are my Aadhaar or PAN card images uploaded to any server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. FormSnap works 100% client-side inside your browser. Your ID card images never leave your phone or computer."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+
+  <style>
+    :root {
+      --bg: #0b1020; --surface: #131b31; --surface-2: #1c2745; --border: #2a3960;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #6366f1; --accent-2: #8b5cf6;
+      --accent-soft: rgba(99, 102, 241, 0.16); --success: #22c55e; --radius: 14px; --radius-sm: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.55; min-height: 100vh;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20; background: rgba(11, 16, 32, 0.94);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+      padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 800; font-size: 1.1rem; }
+    .brand-logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; color: #fff; font-weight: 900;
+    }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 9px 14px; border-radius: var(--radius-sm); font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px; text-decoration: none; transition: 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border: none; }
+    .btn-wa { background: #16a34a; color: #fff; border: none; }
+    .btn-wa:hover { filter: brightness(1.08); }
+    .btn-full { width: 100%; padding: 12px; font-size: 0.94rem; }
+
+    .wrap { max-width: 1040px; margin: 20px auto; padding: 0 14px 36px; }
+    .hero {
+      padding: 20px; border-radius: var(--radius); margin-bottom: 18px;
+      background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+      border: 1px solid var(--border);
+    }
+    .hero h1 { font-size: 1.35rem; margin-bottom: 6px; }
+    .hero p { font-size: 0.9rem; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 16px; }
+    @media (max-width: 780px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .dropzone {
+      display: block; border: 2px dashed var(--border); border-radius: var(--radius);
+      padding: 18px 12px; text-align: center; background: var(--bg); cursor: pointer; margin-bottom: 12px;
+    }
+    .dropzone:hover { border-color: var(--accent); }
+    .dropzone input { display: none; }
+    .dz-title { font-weight: 700; font-size: 0.9rem; }
+    .dz-sub { font-size: 0.76rem; color: var(--muted); margin-top: 3px; word-break: break-word; }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    select {
+      width: 100%; padding: 9px 11px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.9rem;
+    }
+
+    .preview-box {
+      min-height: 240px; border-radius: var(--radius); border: 1px dashed var(--border);
+      background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px;
+    }
+    .preview-box canvas { max-width: 100%; max-height: 300px; border-radius: 6px; border: 1px solid var(--border); background: #fff; }
+    .status-msg { margin-top: 10px; font-size: 0.84rem; color: var(--success); min-height: 20px; }
+    .action-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+
+    .seo-box { margin-top: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .seo-box h2 { font-size: 1.08rem; margin-bottom: 10px; }
+    .seo-box p, .seo-box li { font-size: 0.88rem; color: var(--muted); }
+    .seo-box ul { padding-left: 18px; margin-bottom: 14px; }
+    .seo-box details { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 14px; margin-bottom: 8px; }
+    .seo-box summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; color: var(--text); }
+    .seo-box details p { margin-top: 8px; }
+
+    .other-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    footer { text-align: center; font-size: 0.82rem; color: var(--muted); margin-top: 24px; }
+    footer a { color: var(--accent-2); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">
+      <div class="brand-logo">FS</div>
+      <span>FormSnap</span>
+    </a>
+    <a class="btn" href="/">⬅ All Exam &amp; PDF Tools</a>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>PVC / ID Card A4 Print Maker (Exact CR80 Size: 85.6 × 54 mm)</h1>
+      <p>Aadhaar, PAN, Voter ID ya Driving License ke Front &amp; Back ko exact CR80 card size mein A4 sheet par print-ready PDF banayein — 100% offline, koi document upload nahi hota.</p>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>🪪 Select ID Card Images</h2>
+        <div class="row-2">
+          <label class="dropzone" for="pvcFront">
+            <input type="file" id="pvcFront" accept="image/*" />
+            <div class="dz-title">Front Side</div>
+            <div class="dz-sub" id="frontLabel">Select Front Image</div>
+          </label>
+          <label class="dropzone" for="pvcBack">
+            <input type="file" id="pvcBack" accept="image/*" />
+            <div class="dz-title">Back Side</div>
+            <div class="dz-sub" id="backLabel">Optional Back Image</div>
+          </label>
+        </div>
+
+        <div class="field">
+          <label>A4 Sheet Layout</label>
+          <select id="pvcLayout">
+            <option value="1">1 Set (Front + Back Side-by-Side)</option>
+            <option value="4">4 Sets (Full A4 Page — Cyber Cafe Print)</option>
+          </select>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-full" onclick="generatePvcPdf()">🖨️ Generate Printable A4 PDF</button>
+        <div class="status-msg" id="pvcStatus"></div>
+      </div>
+
+      <div class="card">
+        <h2>📄 A4 Print Preview</h2>
+        <div class="preview-box" id="pvcPreview">
+          <span style="color:var(--muted); font-size:0.86rem;">Front &amp; Back select karke Generate dabayein</span>
+        </div>
+        <div class="action-stack" id="pvcActions" style="display:none;">
+          <button type="button" class="btn btn-primary btn-full" onclick="downloadPvc()">⬇ Download A4 PVC PDF Again</button>
+          <a class="btn btn-wa btn-full" href="https://wa.me/?text=Aadhaar%2C%20PAN%20ya%20Voter%20ID%20ko%20exact%20CR80%20size%20mein%20A4%20sheet%20par%20print%20karne%20ke%20liye%20free%20offline%20tool%3A%20https%3A%2F%2Fformsnap-app.yadavjkr38.workers.dev%2Fpvc-card-a4-print.html" target="_blank" rel="noopener">📤 Share with Friends on WhatsApp</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="seo-box">
+      <h2>🖨️ Best Print Settings for Exact PVC / Lamination Size</h2>
+      <ul>
+        <li><strong>Paper Size:</strong> A4 (210 × 297 mm)</li>
+        <li><strong>Scale:</strong> 100% / Actual Size (Do not select "Fit to Page")</li>
+        <li><strong>Card Dimensions:</strong> Exact CR80 standard (85.6 × 54 mm) with light cut borders.</li>
+      </ul>
+
+      <h2>❓ Frequently Asked Questions</h2>
+      <details>
+        <summary>Kya Aadhaar ya PAN card ka photo server par save hota hai?</summary>
+        <p>Bilkul nahi. FormSnap 100% client-side (offline) kaam karta hai — aapke ID card ki files kabhi kisi server par upload nahi hoti.</p>
+      </details>
+      <details>
+        <summary>1 A4 sheet par kitne PVC cards print ho sakte hain?</summary>
+        <p>Aap <strong>1 Set</strong> (Front + Back) ya <strong>4 Sets</strong> (8 cards total — cyber cafe bulk print ke liye) ek hi A4 PDF mein generate kar sakte hain.</p>
+      </details>
+
+      <div class="other-tools">
+        <a class="btn" href="/ssc-photo-resizer.html">🖼️ SSC Photo Resizer (20–50 KB)</a>
+        <a class="btn" href="/">📄 Offline PDF Compress &amp; Merge</a>
+        <a class="btn" href="/">🎂 Exam Age Calculator</a>
+      </div>
+    </section>
+
+    <footer>
+      <p><strong>FormSnap</strong> — 100% Client-Side &amp; Private • <a href="/">Home</a> • <a href="/privacy.html">Privacy Policy</a></p>
+    </footer>
+  </main>
+
+  <script>
+    let lastPdfBlob = null;
+
+    function loadImage(file) {
+      return new Promise((res, rej) => {
+        const u = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(u); res(img); };
+        img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Image load failed')); };
+        img.src = u;
+      });
+    }
+
+    function fileToDataURL(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+    }
+
+    function downloadPvc() {
+      if (!lastPdfBlob) return;
+      const u = URL.createObjectURL(lastPdfBlob);
+      const a = document.createElement('a');
+      a.href = u; a.download = 'FormSnap-PVC-A4.pdf';
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(u); }, 1500);
+    }
+
+    async function generatePvcPdf() {
+      const status = document.getElementById('pvcStatus');
+      const frontFile = document.getElementById('pvcFront').files[0];
+      const backFile = document.getElementById('pvcBack').files[0];
+      if (!frontFile) { alert('Pehle ID card ka Front image select karein.'); return; }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        status.textContent = 'PDF library load hone ke liye internet check karein.';
+        return;
+      }
+      status.textContent = 'Generating printable A4 PDF...';
+      try {
+        const sets = parseInt(document.getElementById('pvcLayout').value, 10) || 1;
+        const frontImg = await loadImage(frontFile);
+        const backImg = backFile ? await loadImage(backFile) : null;
+        const frontData = await fileToDataURL(frontFile);
+        const backData = backFile ? await fileToDataURL(backFile) : null;
+
+        const pv = document.createElement('canvas');
+        pv.width = 420; pv.height = 594;
+        const pctx = pv.getContext('2d');
+        pctx.fillStyle = '#ffffff';
+        pctx.fillRect(0, 0, pv.width, pv.height);
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const cardW = 85.6, cardH = 54, gapX = 10, gapY = 12;
+        const startX = (210 - (cardW * 2 + gapX)) / 2;
+        const startY = 16;
+
+        for (let r = 0; r < sets; r++) {
+          const y = startY + r * (cardH + gapY);
+          doc.addImage(frontData, 'JPEG', startX, y, cardW, cardH);
+          doc.setDrawColor(160);
+          doc.rect(startX, y, cardW, cardH);
+          pctx.drawImage(frontImg, startX * 2, y * 2, cardW * 2, cardH * 2);
+          pctx.strokeStyle = '#94a3b8';
+          pctx.strokeRect(startX * 2, y * 2, cardW * 2, cardH * 2);
+
+          if (backData && backImg) {
+            const x2 = startX + cardW + gapX;
+            doc.addImage(backData, 'JPEG', x2, y, cardW, cardH);
+            doc.rect(x2, y, cardW, cardH);
+            pctx.drawImage(backImg, x2 * 2, y * 2, cardW * 2, cardH * 2);
+            pctx.strokeRect(x2 * 2, y * 2, cardW * 2, cardH * 2);
+          }
+        }
+
+        const box = document.getElementById('pvcPreview');
+        box.innerHTML = '';
+        box.appendChild(pv);
+        lastPdfBlob = doc.output('blob');
+        downloadPvc();
+        document.getElementById('pvcActions').style.display = 'flex';
+        status.textContent = '✅ A4 PVC PDF ready! Printer mein Actual Size (100%) par print karein.';
+      } catch (err) {
+        status.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    document.getElementById('pvcFront').addEventListener('change', e => {
+      if (e.target.files[0]) document.getElementById('frontLabel').textContent = '✅ ' + e.target.files[0].name;
+    });
+    document.getElementById('pvcBack').addEventListener('change', e => {
+      if (e.target.files[0]) document.getElementById('backLabel').textContent = '✅ ' + e.target.files[0].name;
+    });
+  </script>
+</body>
+</html>
