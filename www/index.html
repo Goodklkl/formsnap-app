@@ -750,6 +750,15 @@
   </nav>
 
   <script>
+    window.addEventListener('error', function () {
+      const active = document.querySelector('.panel.active');
+      if (!active) {
+        const first = document.querySelector('.panel');
+        if (first) first.classList.add('active');
+      }
+    });
+  </script>
+  <script>
     let photoResultBlob = null, signResultBlob = null, pvcResultBlob = null;
     let pdfResultBlob = null, pdfResultName = 'FormSnap-Output.pdf';
     let currentPlatform = 'web';
@@ -835,11 +844,20 @@
       if (btn) btn.textContent = isLight ? '🌙 Dark' : '☀️ Light';
     }
     function switchTab(tabId) {
-      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      const t = document.getElementById(tabId);
-      if (t) t.classList.add('active');
-      document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('active', el.getAttribute('data-tab') === tabId));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      try {
+        const panels = document.querySelectorAll('.panel');
+        panels.forEach(p => p.classList.remove('active'));
+        const t = document.getElementById(tabId);
+        if (t) {
+          t.classList.add('active');
+        } else if (panels.length) {
+          panels[0].classList.add('active');
+        }
+        document.querySelectorAll('[data-tab]').forEach(el => {
+          el.classList.toggle('active', el.getAttribute('data-tab') === tabId);
+        });
+        window.scrollTo(0, 0);
+      } catch (_) {}
     }
 
     function applyPhotoPreset() {
@@ -1812,7 +1830,7 @@
 
 
     /* ======== AUTO UPDATE CHECKER (GITHUB RELEASES) ======== */
-    const APP_VERSION = '10.0';
+    const APP_VERSION = '11.0';
     async function checkForAppUpdate() {
       try {
         const res = await fetch('https://api.github.com/repos/Goodklkl/formsnap-app/releases/latest', { cache: 'no-store' });
@@ -1836,17 +1854,4 @@
             if (currentPlatform === 'apk') {
               link.href = 'https://github.com/Goodklkl/formsnap-app/releases/latest/download/FormSnap-Android.apk';
             } else if (currentPlatform === 'win') {
-              link.href = 'https://github.com/Goodklkl/formsnap-app/releases/latest/download/FormSnap-Windows.exe';
-            } else {
-              link.href = data.html_url || 'https://github.com/Goodklkl/formsnap-app/releases/latest';
-            }
-            banner.style.display = 'flex';
-          }
-        }
-      } catch (_) {}
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      detectPlatform();
-      checkForAppUpdate();
-      try { if (localStorage.getItem('formsnap_light') === '
+              link.href = 'https://github.com/Goodklkl/formsnap
