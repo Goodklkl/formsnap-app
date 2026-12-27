@@ -751,11 +751,15 @@
 
   <script>
     window.addEventListener('error', function () {
-      const active = document.querySelector('.panel.active');
-      if (!active) {
-        const first = document.querySelector('.panel');
-        if (first) first.classList.add('active');
-      }
+      try {
+        const active = document.querySelector('.panel.active');
+        if (!active) {
+          const first = document.querySelector('.panel');
+          if (first) first.classList.add('active');
+        }
+        const backdrop = document.getElementById('editorModal');
+        if (backdrop && !backdrop.classList.contains('open')) backdrop.style.display = 'none';
+      } catch (_) {}
     });
   </script>
   <script>
@@ -822,6 +826,15 @@
       pan:  { w: 400, h: 200, min: 10, max: 48 }
     };
 
+
+    function openReleasesFallback(e, assetName) {
+      try {
+        if (e && e.ctrlKey) return true;
+        // Let normal link work, but if offline/reset, user can also open Releases page
+      } catch (_) {}
+      return true;
+    }
+
     function setPlatform(mode) {
       currentPlatform = mode;
       document.body.classList.remove('platform-web', 'platform-apk', 'platform-win');
@@ -830,12 +843,21 @@
       if (badge) badge.textContent = mode === 'apk' ? 'Android App' : mode === 'win' ? 'Windows App' : 'Website';
     }
     function detectPlatform() {
-      const isCap = !!(window.Capacitor && (
-        (typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ||
-        (typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() !== 'web')
-      )) || location.protocol === 'capacitor:';
-      const isWin = /electron/i.test(navigator.userAgent);
-      setPlatform(isCap ? 'apk' : isWin ? 'win' : 'web');
+      let mode = 'web';
+      try {
+        const cap = window.Capacitor;
+        const capPlat = cap && typeof cap.getPlatform === 'function' ? cap.getPlatform() : (cap && cap.platform);
+        const isNative = !!(cap && (
+          (typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) ||
+          (capPlat && capPlat !== 'web')
+        ));
+        const isCapacitorOrigin = location.protocol === 'capacitor:' || location.protocol === 'app:' ||
+          (location.hostname === 'localhost' && /android/i.test(navigator.userAgent) && !!cap);
+        const isWin = /electron/i.test(navigator.userAgent);
+        if (isNative || isCapacitorOrigin || capPlat === 'android') mode = 'apk';
+        else if (isWin) mode = 'win';
+      } catch (_) {}
+      setPlatform(mode);
     }
     function toggleColorMode() {
       const isLight = document.body.classList.toggle('light-mode');
@@ -939,22 +961,22 @@
 
     async function downloadBlob(blob, filename) {
       if (!blob) { alert('Pehle file generate karein.'); return; }
-      if (navigator.share && navigator.canShare && currentPlatform === 'apk') {
-        try {
+      try {
+        if (navigator.share && navigator.canShare && currentPlatform === 'apk') {
           const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file], title: filename });
             return;
           }
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
         }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
       }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = filename;
       document.body.appendChild(a); a.click();
-      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 2000);
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 2500);
     }
 
     /* ======== UNIVERSAL EDITOR LOGIC ======== */
@@ -1830,7 +1852,7 @@
 
 
     /* ======== AUTO UPDATE CHECKER (GITHUB RELEASES) ======== */
-    const APP_VERSION = '11.0';
+    const APP_VERSION = '12.0';
     async function checkForAppUpdate() {
       try {
         const res = await fetch('https://api.github.com/repos/Goodklkl/formsnap-app/releases/latest', { cache: 'no-store' });
@@ -1841,17 +1863,4 @@
         const parseV = s => s.split('.').map(n => parseInt(n, 10) || 0);
         const cur = parseV(APP_VERSION), lat = parseV(latestTag);
         let isNewer = false;
-        for (let i = 0; i < Math.max(cur.length, lat.length); i++) {
-          if ((lat[i] || 0) > (cur[i] || 0)) { isNewer = true; break; }
-          if ((lat[i] || 0) < (cur[i] || 0)) break;
-        }
-        if (isNewer) {
-          const banner = document.getElementById('updateBanner');
-          const txt = document.getElementById('updateBannerText');
-          const link = document.getElementById('updateDownloadLink');
-          if (banner && txt && link) {
-            txt.textContent = `Current: v${APP_VERSION} → Latest: v${latestTag}`;
-            if (currentPlatform === 'apk') {
-              link.href = 'https://github.com/Goodklkl/formsnap-app/releases/latest/download/FormSnap-Android.apk';
-            } else if (currentPlatform === 'win') {
-              link.href = 'https://github.com/Goodklkl/formsnap
+        for (let i = 0
