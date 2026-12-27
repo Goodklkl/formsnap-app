@@ -334,6 +334,30 @@
             </div>
 
             <div class="field">
+              <label>Background Edit (Offline Smart BG)</label>
+              <div class="row-2">
+                <select id="photoBgMode" onchange="schedulePhotoPreview()">
+                  <option value="orig" selected>Original Background</option>
+                  <option value="white">Pure White (#FFFFFF)</option>
+                  <option value="exam_blue">Exam Blue (#DCEBFF)</option>
+                  <option value="sky_blue">Sky Blue (#7CC4FA)</option>
+                  <option value="studio_grey">Studio Grey (#E2E8F0)</option>
+                  <option value="cream">Soft Cream (#FEF9E7)</option>
+                  <option value="blur">Soft Blur Background</option>
+                </select>
+                <select id="photoBgFeather" onchange="schedulePhotoPreview()">
+                  <option value="1">Feather: Low (Sharp)</option>
+                  <option value="3" selected>Feather: Medium</option>
+                  <option value="6">Feather: High (Smooth)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label>BG Match Tolerance (<span id="photoBgTolVal">42</span>)</label>
+              <input type="range" id="photoBgTol" min="12" max="95" value="42" oninput="document.getElementById('photoBgTolVal').textContent=this.value; schedulePhotoPreview()" />
+            </div>
+
+            <div class="field">
               <label>Exam Preset Chunein</label>
               <select id="photoPreset" onchange="applyPhotoPreset()">
                 <option value="ssc">SSC (CGL / CHSL / GD) — 20-50 KB (275×354 px)</option>
@@ -556,7 +580,10 @@
               <div class="field"><label>Watermark Text (Optional)</label><input type="text" id="pdfWatermark" placeholder="e.g. FormSnap / Name" /></div>
               <label class="check-row" style="margin-top:20px;"><input type="checkbox" id="pdfPageNums" /> Add Page Numbers (1/N)</label>
             </div>
-            <button type="button" class="btn btn-primary btn-full" onclick="runImg2Pdf()">📄 Convert Images to PDF</button>
+            <div class="row-2">
+              <button type="button" class="btn btn-full" onclick="clearAllPdfImages()">🗑️ Clear All</button>
+              <button type="button" class="btn btn-primary btn-full" onclick="runImg2Pdf()">📄 Convert to PDF</button>
+            </div>
           </div>
 
 
@@ -1105,6 +1132,125 @@
       return c;
     }
 
+
+    function applySmartBackground(srcCanvas, mode, tol, feather) {
+      const w = srcCanvas.width, h = srcCanvas.height;
+      const base = document.createElement('canvas');
+      base.width = w; base.height = h;
+      const bctx = base.getContext('2d');
+      bctx.drawImage(srcCanvas, 0, 0);
+
+      if (!mode || mode === 'orig') return base;
+
+      if (mode === 'blur') {
+        const out = document.createElement('canvas');
+        out.width = w; out.height = h;
+        const octx = out.getContext('2d');
+        octx.filter = `blur(${Math.max(4, feather * 2.5)}px)`;
+        octx.drawImage(srcCanvas, 0, 0);
+        octx.filter = 'none';
+        // Keep center subject sharper with soft radial mask
+        const mask = document.createElement('canvas');
+        mask.width = w; mask.height = h;
+        const mctx = mask.getContext('2d');
+        mctx.drawImage(srcCanvas, 0, 0);
+        const grad = mctx.createRadialGradient(w * 0.5, h * 0.42, Math.min(w, h) * 0.16, w * 0.5, h * 0.48, Math.max(w, h) * 0.56);
+        grad.addColorStop(0, 'rgba(0,0,0,1)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        mctx.globalCompositeOperation = 'destination-in';
+        mctx.fillStyle = grad;
+        mctx.fillRect(0, 0, w, h);
+        octx.drawImage(mask, 0, 0);
+        return out;
+      }
+
+      const colorMap = {
+        white: [255, 255, 255],
+        exam_blue: [220, 235, 255],
+        sky_blue: [124, 196, 250],
+        studio_grey: [226, 232, 240],
+        cream: [254, 249, 231]
+      };
+      const target = colorMap[mode] || [255, 255, 255];
+
+      const imgData = bctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+
+      // Sample border corners to estimate background color safely
+      const samples = [];
+      const step = Math.max(1, Math.floor(Math.min(w, h) / 24));
+      for (let x = 0; x < w; x += step) {
+        samples.push([d[x * 4], d[x * 4 + 1], d[x * 4 + 2]]);
+        const bIdx = ((h - 1) * w + x) * 4;
+        samples.push([d[bIdx], d[bIdx + 1], d[bIdx + 2]]);
+      }
+      for (let y = 0; y < h; y += step) {
+        const lIdx = (y * w) * 4;
+        const rIdx = (y * w + (w - 1)) * 4;
+        samples.push([d[lIdx], d[lIdx + 1], d[lIdx + 2]]);
+        samples.push([d[rIdx], d[rIdx + 1], d[rIdx + 2]]);
+      }
+      let sr = 0, sg = 0, sb = 0;
+      samples.forEach(s => { sr += s[0]; sg += s[1]; sb += s[2]; });
+      const bgR = sr / samples.length, bgG = sg / samples.length, bgB = sb / samples.length;
+
+      // Flood-fill from edges for BG mask so inner eyes/hair/clothes aren't accidentally erased
+      const visited = new Uint8Array(w * h);
+      const bgMask = new Float32Array(w * h);
+      const queue = new Int32Array(w * h);
+      let qh = 0, qt = 0;
+
+      const colorDist = (idx) => {
+        const dr = d[idx] - bgR, dg = d[idx + 1] - bgG, db = d[idx + 2] - bgB;
+        return Math.sqrt(dr * dr + dg * dg + db * db);
+      };
+
+      const pushIfBg = (p) => {
+        if (visited[p]) return;
+        const dist = colorDist(p * 4);
+        if (dist <= tol * 1.45) {
+          visited[p] = 1;
+          bgMask[p] = Math.min(1, Math.max(0, 1 - (dist / (tol * 1.45)) * 0.4));
+          queue[qt++] = p;
+        }
+      };
+
+      for (let x = 0; x < w; x++) { pushIfBg(x); pushIfBg((h - 1) * w + x); }
+      for (let y = 0; y < h; y++) { pushIfBg(y * w); pushIfBg(y * w + (w - 1)); }
+
+      while (qh < qt) {
+        const p = queue[qh++];
+        const x = p % w, y = (p - x) / w;
+        if (x > 0) pushIfBg(p - 1);
+        if (x < w - 1) pushIfBg(p + 1);
+        if (y > 0) pushIfBg(p - w);
+        if (y < h - 1) pushIfBg(p + w);
+      }
+
+      // Feather mask using simple box blur pass
+      const maskCanvas = document.createElement('canvas');
+      maskCanvas.width = w; maskCanvas.height = h;
+      const mctx = maskCanvas.getContext('2d');
+      const mImg = mctx.createImageData(w, h);
+      for (let i = 0; i < w * h; i++) {
+        const a = Math.round(bgMask[i] * 255);
+        mImg.data[i * 4] = target[0];
+        mImg.data[i * 4 + 1] = target[1];
+        mImg.data[i * 4 + 2] = target[2];
+        mImg.data[i * 4 + 3] = a;
+      }
+      mctx.putImageData(mImg, 0, 0);
+
+      const softMask = document.createElement('canvas');
+      softMask.width = w; softMask.height = h;
+      const sctx = softMask.getContext('2d');
+      sctx.filter = `blur(${feather}px)`;
+      sctx.drawImage(maskCanvas, 0, 0);
+
+      bctx.drawImage(softMask, 0, 0);
+      return base;
+    }
+
     async function processPhoto() {
       const srcCanvas = await getSourceCanvas('photo', 'photoInput');
       if (!srcCanvas) { alert('Pehle koi photo select karein.'); return; }
@@ -1120,14 +1266,19 @@
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
 
+        const bgMode = (document.getElementById('photoBgMode') || {}).value || 'orig';
+        const bgTol = parseFloat((document.getElementById('photoBgTol') || {}).value || 42);
+        const bgFeather = parseFloat((document.getElementById('photoBgFeather') || {}).value || 3);
+        const workSrc = applySmartBackground(srcCanvas, bgMode, bgTol, bgFeather);
+
         const stripH = addDop ? Math.round(h * 0.18) : 0;
         const imgAreaH = h - stripH;
-        const srcRatio = srcCanvas.width / srcCanvas.height;
+        const srcRatio = workSrc.width / workSrc.height;
         const dstRatio = w / imgAreaH;
-        let sx = 0, sy = 0, sw = srcCanvas.width, sh = srcCanvas.height;
-        if (srcRatio > dstRatio) { sw = srcCanvas.height * dstRatio; sx = (srcCanvas.width - sw) / 2; }
-        else { sh = srcCanvas.width / dstRatio; sy = (srcCanvas.height - sh) / 2; }
-        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, w, imgAreaH);
+        let sx = 0, sy = 0, sw = workSrc.width, sh = workSrc.height;
+        if (srcRatio > dstRatio) { sw = workSrc.height * dstRatio; sx = (workSrc.width - sw) / 2; }
+        else { sh = workSrc.width / dstRatio; sy = (workSrc.height - sh) / 2; }
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(workSrc, sx, sy, sw, sh, 0, 0, w, imgAreaH);
 
         if (addDop) {
           ctx.fillStyle = '#ffffff'; ctx.fillRect(0, imgAreaH, w, stripH);
@@ -1359,7 +1510,7 @@
           window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
           const pdf = await window.pdfjsLib.getDocument({ data: await pdfResultBlob.arrayBuffer() }).promise;
           box.innerHTML = '';
-          for (let i = 1; i <= Math.min(pdf.numPages, 5); i++) {
+          for (let i = 1; i <= Math.min(pdf.numPages, 200); i++) {
             const page = await pdf.getPage(i), vp = page.getViewport({ scale: 1.1 });
             const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.style.marginBottom = '8px';
             await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
@@ -1388,15 +1539,35 @@
     async function loadImg2PdfThumbs(files) {
       const wrap = document.getElementById('img2pdfThumbs');
       if (!wrap) return;
-      pdfImgItems = [];
+      const MAX_PDF_PAGES = 200;
+      let skipped = 0;
       for (const f of files) {
-        const img = await loadImage(f);
-        const c = document.createElement('canvas');
-        c.width = img.width; c.height = img.height;
-        c.getContext('2d').drawImage(img, 0, 0);
-        pdfImgItems.push({ canvas: c, name: f.name });
+        if (pdfImgItems.length >= MAX_PDF_PAGES) { skipped++; continue; }
+        try {
+          const img = await loadImage(f);
+          const c = document.createElement('canvas');
+          c.width = img.width; c.height = img.height;
+          c.getContext('2d').drawImage(img, 0, 0);
+          pdfImgItems.push({ canvas: c, name: f.name });
+        } catch (_) {}
       }
+      const lbl = document.getElementById('img2pdfLabel');
+      if (lbl) lbl.textContent = skipped
+        ? `⚠️ Max ${MAX_PDF_PAGES} pages limit! (${skipped} extra skipped)`
+        : `✅ Total ${pdfImgItems.length} / ${MAX_PDF_PAGES} photo(s) added — aur add karne ke liye click karein`;
+      // Reset input value so selecting the same file again also triggers change
+      const inp = document.getElementById('img2pdfInput');
+      if (inp) inp.value = '';
       renderImg2PdfThumbs();
+    }
+
+    function clearAllPdfImages() {
+      pdfImgItems = [];
+      const lbl = document.getElementById('img2pdfLabel');
+      if (lbl) lbl.textContent = '1 ya zyada images select karein';
+      renderImg2PdfThumbs();
+      document.getElementById('pdfStatus').textContent = '';
+      document.getElementById('pdfDownloadWrap').style.display = 'none';
     }
 
     function renderImg2PdfThumbs() {
@@ -1429,7 +1600,12 @@
       const ni = i + dir; if (ni < 0 || ni >= pdfImgItems.length) return;
       [pdfImgItems[i], pdfImgItems[ni]] = [pdfImgItems[ni], pdfImgItems[i]]; renderImg2PdfThumbs();
     }
-    function delPdfImg(i) { pdfImgItems.splice(i, 1); renderImg2PdfThumbs(); }
+    function delPdfImg(i) {
+      pdfImgItems.splice(i, 1);
+      const lbl = document.getElementById('img2pdfLabel');
+      if (lbl) lbl.textContent = pdfImgItems.length ? `✅ Total ${pdfImgItems.length} photo(s) added` : '1 ya zyada images select karein';
+      renderImg2PdfThumbs();
+    }
 
     async function loadOrganizePdf(file) {
       const status = document.getElementById('pdfStatus');
@@ -1636,7 +1812,7 @@
 
 
     /* ======== AUTO UPDATE CHECKER (GITHUB RELEASES) ======== */
-    const APP_VERSION = '7.0';
+    const APP_VERSION = '10.0';
     async function checkForAppUpdate() {
       try {
         const res = await fetch('https://api.github.com/repos/Goodklkl/formsnap-app/releases/latest', { cache: 'no-store' });
@@ -1673,37 +1849,4 @@
     document.addEventListener('DOMContentLoaded', () => {
       detectPlatform();
       checkForAppUpdate();
-      try { if (localStorage.getItem('formsnap_light') === '1') toggleColorMode(); } catch (_) {}
-      const cutoffEl = document.getElementById('cutoffInput');
-      if (cutoffEl) cutoffEl.value = new Date().toISOString().slice(0, 10);
-      bindFileLabel('photoInput', 'photoFileLabel', false, 'photo');
-      bindFileLabel('signInput', 'signFileLabel', false, 'sign');
-      bindFileLabel('pvcFront', 'pvcFrontLabel', false, 'pvcFront');
-      bindFileLabel('pvcBack', 'pvcBackLabel', false, 'pvcBack');
-      bindFileLabel('img2pdfInput', 'img2pdfLabel', true);
-      bindFileLabel('compressPdfInput', 'compressPdfLabel', false);
-      bindFileLabel('mergePdfInput', 'mergePdfLabel', true);
-      bindFileLabel('splitPdfInput', 'splitPdfLabel', false);
-      bindFileLabel('orgPdfInput', 'orgPdfLabel', false);
-      const _i2p = document.getElementById('img2pdfInput');
-      if (_i2p) _i2p.addEventListener('change', () => { if (_i2p.files && _i2p.files.length) loadImg2PdfThumbs(_i2p.files); });
-      const _org = document.getElementById('orgPdfInput');
-      if (_org) _org.addEventListener('change', () => { if (_org.files && _org.files[0]) loadOrganizePdf(_org.files[0]); });
-
-      // Live auto-preview bindings (Smooth Debounced)
-      ['photoInput','photoW','photoH','photoMinKB','photoMaxKB','dopName','dopDate'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) { el.addEventListener('input', schedulePhotoPreview); el.addEventListener('change', schedulePhotoPreview); }
-      });
-      ['signInput','signW','signH','signMinKB','signMaxKB','signCleanCheck','signAutoTrim','signInkColor'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) { el.addEventListener('input', scheduleSignPreview); el.addEventListener('change', scheduleSignPreview); }
-      });
-      ['pvcFront','pvcBack','pvcLayout'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) { el.addEventListener('change', schedulePvcPreview); }
-      });
-    });
-  </script>
-</body>
-</html>
+      try { if (localStorage.getItem('formsnap_light') === '
