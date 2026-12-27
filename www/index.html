@@ -851,10 +851,16 @@
           (typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) ||
           (capPlat && capPlat !== 'web')
         ));
-        const isCapacitorOrigin = location.protocol === 'capacitor:' || location.protocol === 'app:' ||
-          (location.hostname === 'localhost' && /android/i.test(navigator.userAgent) && !!cap);
-        const isWin = /electron/i.test(navigator.userAgent);
-        if (isNative || isCapacitorOrigin || capPlat === 'android') mode = 'apk';
+        const ua = navigator.userAgent || '';
+        const isAndroidWebView = /Android/i.test(ua) && (
+          /;\s*wv\)/i.test(ua) ||
+          location.protocol === 'capacitor:' ||
+          location.protocol === 'app:' ||
+          location.hostname === 'localhost' ||
+          location.hostname === '127.0.0.1'
+        );
+        const isWin = /electron/i.test(ua);
+        if (isNative || isAndroidWebView || capPlat === 'android') mode = 'apk';
         else if (isWin) mode = 'win';
       } catch (_) {}
       setPlatform(mode);
@@ -1861,6 +1867,82 @@
         const latestTag = (data.tag_name || '').replace(/^v/i, '').trim();
         if (!latestTag) return;
         const parseV = s => s.split('.').map(n => parseInt(n, 10) || 0);
-        const cur = parseV(APP_VERSION), lat = parseV(latestTag);
+             const cur = parseV(APP_VERSION), lat = parseV(latestTag);
         let isNewer = false;
-        for (let i = 0
+        for (let i = 0; i < Math.max(cur.length, lat.length); i++) {
+          const a = cur[i] || 0;
+          const b = lat[i] || 0;
+          if (b > a) { isNewer = true; break; }
+          if (a > b) break;
+        }
+        if (isNewer && currentPlatform !== 'web') {
+          const banner = document.getElementById('updateBanner');
+          const text = document.getElementById('updateBannerText');
+          const link = document.getElementById('updateDownloadLink');
+          if (text) text.textContent = `FormSnap v${latestTag} available hai (Current: v${APP_VERSION}).`;
+          if (link && data.html_url) link.href = data.html_url;
+          if (banner) banner.style.display = 'flex';
+        }
+      } catch (_) {}
+    }
+
+    function initApp() {
+      detectPlatform();
+      try {
+        if (localStorage.getItem('formsnap_light') === '1') {
+          document.body.classList.add('light-mode');
+          const btn = document.getElementById('colorToggleBtn');
+          if (btn) btn.textContent = '🌙 Dark';
+        }
+      } catch (_) {}
+
+      const cutEl = document.getElementById('cutoffInput');
+      if (cutEl && !cutEl.value) cutEl.value = new Date().toISOString().slice(0, 10);
+
+      bindFileLabel('photoInput', 'photoFileLabel', false, 'photo');
+      bindFileLabel('signInput', 'signFileLabel', false, 'sign');
+      bindFileLabel('pvcFront', 'pvcFrontLabel', false, 'pvcFront');
+      bindFileLabel('pvcBack', 'pvcBackLabel', false, 'pvcBack');
+      bindFileLabel('img2pdfInput', 'img2pdfLabel', true);
+      bindFileLabel('orgPdfInput', 'orgPdfLabel', false);
+      bindFileLabel('compressPdfInput', 'compressPdfLabel', false);
+      bindFileLabel('mergePdfInput', 'mergePdfLabel', true);
+      bindFileLabel('splitPdfInput', 'splitPdfLabel', false);
+
+      const photoEl = document.getElementById('photoInput');
+      if (photoEl) photoEl.addEventListener('change', () => schedulePhotoPreview());
+
+      const signEl = document.getElementById('signInput');
+      if (signEl) signEl.addEventListener('change', () => scheduleSignPreview());
+
+      const pvcF = document.getElementById('pvcFront');
+      if (pvcF) pvcF.addEventListener('change', () => schedulePvcPreview());
+
+      const pvcB = document.getElementById('pvcBack');
+      if (pvcB) pvcB.addEventListener('change', () => schedulePvcPreview());
+
+      const img2pdfEl = document.getElementById('img2pdfInput');
+      if (img2pdfEl) {
+        img2pdfEl.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files.length) loadImg2PdfThumbs(e.target.files);
+        });
+      }
+
+      const orgEl = document.getElementById('orgPdfInput');
+      if (orgEl) {
+        orgEl.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) loadOrganizePdf(e.target.files[0]);
+        });
+      }
+
+      checkForAppUpdate();
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
